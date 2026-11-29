@@ -1,20 +1,22 @@
 {
-  "name": "vollgold",
-  "type": "module",
+  "name": "vollgold-neu",
   "private": true,
+  "type": "module",
   "scripts": {
-    "build": "nuxt build",
     "dev": "nuxt dev",
+    "build": "nuxt build",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
-    "@nuxt/content": "^3.15.0",
-    "@nuxt/ui": "^4.9.0",
-    "better-sqlite3": "^12.11.1",
-    "nuxt": "^4.4.8",
-    "vue": "^3.5.39",
-    "vue-router": "^5.1.0"
+    "gsap": "^3.13.0",
+    "nuxt": "^4.2.0",
+    "three": "^0.170.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0"
   }
 }

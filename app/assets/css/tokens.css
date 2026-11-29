@@ -1,89 +1,43 @@
-/**
- * Design tokens — placeholder values only.
- * Final brand values (color, type scale, spacing) are supplied separately.
- * Do not ship these as production values.
- */
-:root {
-  /* Color — brand */
-  --color-brand-primary: #6d6d6d;
-  --color-brand-accent: #a3a3a3;
-  --color-brand-muted: #e5e5e5;
-
-  /* Color — neutral scale */
-  --color-neutral-50: #fafafa;
-  --color-neutral-100: #f5f5f5;
-  --color-neutral-200: #e5e5e5;
-  --color-neutral-300: #d4d4d4;
-  --color-neutral-400: #a3a3a3;
-  --color-neutral-500: #737373;
-  --color-neutral-600: #525252;
-  --color-neutral-700: #404040;
-  --color-neutral-800: #262626;
-  --color-neutral-900: #171717;
-
-  /* Color — semantic */
-  --color-background: #ffffff;
-  --color-foreground: #171717;
-  --color-surface: #fafafa;
-  --color-border: #e5e5e5;
-
-  /* Typography — font families */
-  --font-family-sans: system-ui, sans-serif;
-  --font-family-serif: serif;
-  --font-family-mono: monospace;
-
-  /* Typography — scale */
-  --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
-  --font-size-base: 1rem;
-  --font-size-lg: 1.125rem;
-  --font-size-xl: 1.25rem;
-  --font-size-2xl: 1.5rem;
-  --font-size-3xl: 1.875rem;
-  --font-size-4xl: 2.25rem;
-  --font-size-5xl: 3rem;
-
-  /* Typography — weights */
-  --font-weight-normal: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-
-  /* Typography — line heights */
-  --line-height-tight: 1.2;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.75;
-
-  /* Spacing scale */
-  --spacing-3xs: 0.125rem;
-  --spacing-2xs: 0.25rem;
-  --spacing-xs: 0.5rem;
-  --spacing-sm: 0.75rem;
-  --spacing-md: 1rem;
-  --spacing-lg: 1.5rem;
-  --spacing-xl: 2rem;
-  --spacing-2xl: 3rem;
-  --spacing-3xl: 4rem;
-  --spacing-4xl: 6rem;
-
-  /* Layout */
-  --container-max-width: 80rem;
-  --container-padding-inline: 1rem;
-
-  /* Radius */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 1rem;
-  --radius-full: 9999px;
-
-  /* Shadow */
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow-md: 0 4px 6px rgb(0 0 0 / 0.08);
-  --shadow-lg: 0 10px 15px rgb(0 0 0 / 0.1);
-
-  /* Motion */
-  --duration-fast: 150ms;
-  --duration-normal: 250ms;
-  --duration-slow: 400ms;
-  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+/* Vollgold Design-Tokens – generiert aus app/assets/tokens.json (Quelle: Design System „Vollgold“). Nicht von Hand ändern. */
+:root{
+  --vg-paper-100: #f7f4f0;
+  --vg-paper-200: #ece7e2;
+  --vg-ink: #2b2420;
+  --vg-ink-muted: #6e655f;
+  --vg-hairline: #d9d1ca;
+  --vg-mauve-500: #a8708a;
+  --vg-mauve-300: #c190a4;
+  --vg-mauve-700: #5a3445;
+  --vg-mauve-100: #f3e8ec;
+  --vg-on-mauve: #2b2420;
+  --vg-on-mauve-700: #f7f2ec;
+  --vg-gold-400: #a6966a;
+  --vg-gold-700: #6c501e;
+  --vg-gold-100: #f2ead6;
+  --vg-erz-500: #c39a3c;
+  --vg-erz-300: #e7c352;
+  --vg-focus: var(--vg-ink);
+  --vg-font-display: "Instrument Serif", "Cormorant Garamond", Georgia, serif;
+  --vg-font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --vg-font-hand: "Caveat", "Segoe Print", "Bradley Hand", cursive;
+  --vg-font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --vg-size-display-xl: 5.5rem;
+  --vg-size-display-l: 4rem;
+  --vg-size-h1: 2.75rem;
+  --vg-size-h2: 2rem;
+  --vg-size-h3: 1.25rem;
+  --vg-size-body-l: 1.125rem;
+  --vg-size-body: 1rem;
+  --vg-size-small: 0.875rem;
+  --vg-size-button: 0.9375rem;
+  --vg-size-hand: 1.75rem;
+  --vg-size-overline: 0.75rem;
+  --vg-size-spec: 0.8125rem;
+  --vg-space-xs: 0.5rem;
+  --vg-space-s: 1rem;
+  --vg-space-m: 1.5rem;
+  --vg-space-l: 3rem;
+  --vg-space-xl: 6rem;
+  --vg-radius: 0.125rem;
+  --vg-shadow-lift: 0 1px 2px rgba(42,29,35,0.06), 0 12px 32px rgba(42,29,35,0.08);
 }

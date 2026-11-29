@@ -1,0 +1,5 @@
+{
+  "editor.tabSize": 2,
+  "files.associations": { "*.css": "css" },
+  "css.lint.unknownAtRules": "ignore"
+}
