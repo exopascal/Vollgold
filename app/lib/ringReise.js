@@ -519,7 +519,7 @@ export function startRingReise(root, opts = {}) {
   const EXIT1 = 2.5;
   function target() {
     const y = scrollPos(), wide = !narrow();
-    const stX = wide ? LAY.left + 0.86 : 0, PX = wide ? 0.16 : 0.56, baseY = wide ? 0 : 0.9, offX = -(wide ? 9 : 5);
+    const stX = wide ? LAY.left + 0.86 : 0, PX = wide ? 0.16 : 0.56, baseY = wide ? 0 : (LAY.baseY ?? 0.9), offX = -(wide ? 9 : 5);
     const o = { x: offX, y: baseY, yaw: 0, tilt: 0, spin: 0, rest: 0, form: 1, amb: 1, pair: 0, p01: 0, p12: 0, s2: 0, sB: 0, sC: 0, track: 0, station: -1, exit: 0 };
     const { hs } = G, vh = viewH();
     const cl = G.claim, formY = wide ? -0.15 : 0.55;
@@ -566,6 +566,7 @@ export function startRingReise(root, opts = {}) {
   /* Schreib-Effekt für das Mauve-Wort: Kontur zeichnet sich, Füllung folgt, Federspitze läuft mit */
   const SVGNS = 'http://www.w3.org/2000/svg';
   const writers = calmPins.map(w => {
+    if (w.classList.contains('claim')) return null;          // Typo-Satz: „schmieden“ baut sich wie der übrige Text auf (kein Schreib-Effekt)
     const em = w.querySelector('h1 em, h2 em'); if (!em) return null;
     const word = em.textContent;
     em.textContent = '';
@@ -588,10 +589,9 @@ export function startRingReise(root, opts = {}) {
           frag.appendChild(ws);
         });
         root.replaceChild(frag, nd);
-      } else if (nd.nodeName === 'EM') { nd.classList.add('pc'); nd._set = emSet; pixEls.push(nd); }
+      } else if (nd.nodeName === 'EM') splitPix(nd, sets);   // Betonung: gleiche Buchstaben-Animation, bleibt gold + kursiv (CSS)
     });
   }
-  let emSet = null;
   if (claimH && !reduce) {
     splitPix(claimH, [0]); if (claimP) splitPix(claimP, [0]);
     gsap.set(pixEls, { opacity: 0 }); emit = 0;   // Blattgold erscheint erst nach dem Text (Scroll-Zeitachse unten)
@@ -605,7 +605,7 @@ export function startRingReise(root, opts = {}) {
   const spMat = new THREE.PointsMaterial({ size: 0.3, map: dust.material.map, vertexColors: true, transparent: true, depthWrite: false });
   let spGeo = null, sparks = null, spPos = null, spCol = null;
   const T_TXT = 1, T_END = 1.4;                             // Zeitachse: 0–1 Text, 1–1.4 Blattgold
-  const scrub = gsap.timeline({ paused: true }), EM = { v: 0 }, WRP = { v: 0 };
+  const scrub = gsap.timeline({ paused: true }), EM = { v: 0 };
   if (pixEls.length) {
     const n = pixEls.length, hIdx = pixEls.filter(e => e.closest('h2')), pIdx = pixEls.filter(e => !e.closest('h2'));
     pixEls.forEach((el, i) => {
@@ -616,14 +616,12 @@ export function startRingReise(root, opts = {}) {
         t0: Math.random() * 0.08, t1: at + 0.06 + Math.random() * 0.05, bend: (Math.random() - 0.5) * 0.25, ph: Math.random() * TAU, fr: 0.6 + Math.random() * 1.4 });
       scrub.fromTo(el, { opacity: 0, filter: 'blur(6px)', '--hot': 1 }, { opacity: 1, filter: 'blur(0px)', duration: 0.1, ease: 'power2.out' }, at + 0.06)
            .to(el, { '--hot': 0, duration: 0.16, ease: 'power1.in' }, at + 0.16);        // glüht golden auf und kühlt zur Schriftfarbe ab
-      if (em) scrub.to(WRP, { v: 1, duration: 0.22, ease: 'none', onUpdate: () => writers[0] && setWrite(writers[0], WRP.v) }, at + 0.14);   // „schmieden“ schreibt sich
     });
     scrub.to(EM, { v: 1, duration: T_END - T_TXT, ease: 'none', onUpdate: () => { emit = EM.v; } }, T_TXT);
     scrub.set({}, {}, T_END);
     const N = SPK.length; spPos = new Float32Array(N * 3); spCol = new Float32Array(N * 4);
     spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3).setUsage(THREE.DynamicDrawUsage)); spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 4).setUsage(THREE.DynamicDrawUsage));
     sparks = new THREE.Points(spGeo, spMat); sparks.frustumCulled = false; sparks.visible = false; scene.add(sparks);
-    if (writers[0]) writers[0].ext = true;
   }
   function toWorld(px, py, out) {                           // Bildschirmpunkt → Ebene z = 0 der Szene
     const hr = host.getBoundingClientRect();
@@ -637,7 +635,6 @@ export function startRingReise(root, opts = {}) {
     const A = cl.top - vh * 0.75, B = cl.top + len * 0.2, C = cl.top + len * 0.36;   // Text entsteht beim Hereinscrollen bis kurz nach dem Andocken, dann Blattgold
     const T = reduce ? T_END : y < B ? seg(y, A, B) * T_TXT : T_TXT + seg(y, B, C) * (T_END - T_TXT);
     if (Math.abs(T - scrubT) > 1e-4) { scrub.time(T); scrubT = T; }
-    if (writers[0]) setWrite(writers[0], WRP.v);
     { const r = claimH.getBoundingClientRect(), r2 = claimP ? claimP.getBoundingClientRect() : r;   // Startfeld für das Blattgold = Textfeld
       const a = toWorld(r.left, r.top, _v2), ax = a.x, ay = a.y, b = toWorld(Math.max(r.right, r2.right), r2.bottom, _v2);
       Object.assign(EB, { x0: ax, x1: b.x, y0: b.y, y1: ay }); }
@@ -708,7 +705,29 @@ export function startRingReise(root, opts = {}) {
       cam.updateMatrixWorld(); const v = new THREE.Vector3(nar ? 0 : LAY.left, (nar ? 0.9 : 0) - 1.25, 0).project(cam), bot = (1 - v.y) / 2 * H;
       mEl.style.left = nar ? '' : (LAY.A - 0.75 * rem) + 'px'; mEl.style.top = nar ? '' : (bot + 1.25 * rem) + 'px';   // mobil: oben links (CSS)
     }
+    if (narrow()) mobileStack(H); else { LAY.baseY = 0; hsEl.style.removeProperty('--hs-pt'); }
     dirty = true;
+  }
+  /* Mobil: Material-Switch, Ringe und Stationstext als eine Gruppe vertikal zentrieren –
+     gleich viel Luft zwischen Kopfzeile und Switch wie zwischen Text und Section-Unterkante.
+     Die Ringe sitzen mittig zwischen Switch und Label („Sortiment · …“); der Text ist oben ausgerichtet, damit das Label in jeder Station gleich steht. */
+  function mobileStack(H) {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const secH = hsEl.querySelector('.hs__sticky').clientHeight || H;            // Section = 100svh, Canvas = 100lvh (oben bündig)
+    const headB = root.querySelector('.top')?.getBoundingClientRect().bottom || 0;
+    const txts = [...hsEl.querySelectorAll('.hs__panel .txt')];
+    let txtH = 0, txtPT = 0;
+    txts.forEach(el => { const cs = getComputedStyle(el), pt = parseFloat(cs.paddingTop), pb = parseFloat(cs.paddingBottom);
+      txtH = Math.max(txtH, el.offsetHeight - pt - pb); txtPT = pt; });                // sichtbarer Text ohne Innenabstand der Lesefläche
+    cam.updateMatrixWorld();
+    const sy = wy => (1 - new THREE.Vector3(0, wy, 0).project(cam).y) / 2 * H;   // Welt-y → Bildschirm-y
+    const unit = sy(0) - sy(1), ringH = 2 * OUT * unit;                          // sichtbare Ringhöhe
+    const swH = 1.125 * rem, swIn = (2.75 - 1.125) / 2 * rem, gap = 2 * rem;      // sichtbarer Metallpunkt (Button hat 2.75rem Tippfläche)
+    const pad = Math.max(2.5 * rem, (secH - headB - (swH + gap + ringH + gap + txtH)) / 2);
+    const swTop = headB + pad, swB = swTop + swH, labelTop = swB + gap + ringH + gap;
+    LAY.baseY = (sy(0) - (swB + labelTop) / 2) / unit;                            // Ringmitte = Mitte zwischen Switch und Label
+    const mEl = root.querySelector('.metal'); if (mEl) mEl.style.top = (swTop - swIn) + 'px';
+    hsEl.style.setProperty('--hs-pt', Math.max(0, labelTop - txtPT) + 'px');
   }
   let lastW = 0, lastH = 0;
   function resize() {

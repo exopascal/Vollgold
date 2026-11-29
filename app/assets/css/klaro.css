@@ -1,0 +1,25 @@
+/* Klaro im Vollgold-Look (Tokens aus tokens.css). Klaro liest diese Variablen am .klaro-Container. */
+.klaro{
+  --font-family:var(--vg-font-sans);--title-font-family:var(--vg-font-display);--font-size:15px;
+  --border-radius:var(--vg-radius,.125rem);
+  --green1:var(--vg-ink);--green2:var(--vg-mauve-500);--green3:var(--vg-mauve-100);   /* Primärbutton / Schalter an */
+  --blue1:var(--vg-ink-muted);--blue2:var(--vg-ink);                                       /* Sekundär („Ablehnen“) */
+  --dark1:var(--vg-paper-100);--dark2:var(--vg-hairline);--dark3:var(--vg-ink-muted);      /* Hintergrund, Linien, Nebentext */
+  --light1:var(--vg-ink);--light2:var(--vg-ink-muted);--light3:var(--vg-ink-muted);       /* Text */
+  --white1:var(--vg-paper-100);--white2:var(--vg-paper-200);--white3:#fff;
+  --button-text-color:var(--vg-paper-100);
+  --notice-max-width:26rem;--notice-left:max(1rem,env(safe-area-inset-left));--notice-bottom:max(1rem,env(safe-area-inset-bottom));--notice-right:auto;
+  --box-shadow-color:rgba(43,36,32,.18)
+}
+.klaro .cookie-notice:not(.cookie-modal-notice),.klaro .cookie-modal .cm-modal.cm-klaro{border:1px solid var(--vg-hairline)}
+.klaro .cookie-notice .cn-body h2,.klaro .cookie-modal .cm-header h1{font-weight:400}
+.klaro .cm-btn{font-weight:600;padding:.6rem 1rem!important;min-height:2.75rem}
+.klaro .cm-btn.cm-btn-danger,.klaro .cm-btn.cn-decline,.klaro .cm-btn.cm-btn-accept{background:transparent!important;color:var(--vg-ink)!important;border:1px solid var(--vg-ink)!important}   /* „Ablehnen“ gleichwertig, gut lesbar */
+.klaro .cm-btn.cm-btn-danger:hover,.klaro .cm-btn.cn-decline:hover{background:var(--vg-ink)!important;color:var(--vg-paper-100)!important}
+.klaro .cm-btn.cm-btn-success:hover{background:var(--vg-mauve-300)!important;color:var(--vg-ink)!important}
+.klaro .cookie-notice:focus,.klaro .cookie-modal .cm-modal:focus{outline:none}   /* Klaro fokussiert den Hinweis beim Öffnen (Screenreader) – kein blauer Rahmen */
+.klaro .cm-btn:focus-visible,.klaro a:focus-visible,.klaro input:focus-visible+.cm-list-label .slider{outline:2px solid var(--vg-ink);outline-offset:2px}
+.klaro a{color:var(--vg-ink)!important}
+@media(max-width:719px){.klaro{--notice-max-width:none;--notice-left:.75rem;--notice-right:.75rem}}
+/* Footer-Link „Cookie-Einstellungen“ ist ein Button */
+.foot .linkbtn{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}

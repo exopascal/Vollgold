@@ -2,7 +2,21 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  css: ['~/assets/css/tokens.css', '~/assets/css/ringreise.css'],
+  modules: ['@nuxt/content', '@nuxt/image', 'nuxt-studio'],
+  // Bilder: beim `generate` als AVIF/WebP in mehreren Breiten vorgerechnet (IPX)
+  image: { quality: 72, format: ['avif', 'webp'], screens: { xs: 480, sm: 640, md: 960, lg: 1440, xl: 1920, xxl: 2560 } },
+  // Nuxt Studio: lokal (npm run dev) sofort nutzbar; Veröffentlichen aus der Live-Seite braucht SSR + OAuth (s. README)
+  studio: {
+    route: '/_studio',
+    repository: { provider: 'github', owner: 'exopascal', repo: 'Vollgold', branch: 'main' }
+  },
+  // Schriften lokal (Fontsource) – keine Verbindung zu Google beim Seitenaufruf, daher ohne Einwilligung zulässig
+  css: [
+    '@fontsource/manrope/400.css', '@fontsource/manrope/600.css',
+    '@fontsource/instrument-serif/400.css', '@fontsource/instrument-serif/400-italic.css',
+    '@fontsource/caveat/500.css', '@fontsource/jetbrains-mono/500.css',
+    '~/assets/css/tokens.css', '~/assets/css/ringreise.css', '~/assets/css/klaro.css'
+  ],
   app: {
     head: {
       htmlAttrs: { lang: 'de' },
@@ -13,9 +27,6 @@ export default defineNuxtConfig({
         { name: 'theme-color', content: '#f7f4f0' }
       ],
       link: [
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500&family=Manrope:wght@400;600&display=swap' },
         { rel: 'preload', href: '/hdri/studio.exr', as: 'fetch', crossorigin: '' }
       ]
     }

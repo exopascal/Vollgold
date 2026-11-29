@@ -11,6 +11,14 @@ npm run dev        # http://localhost:3000  ·  Styleguide: /styleguide
 npm run generate   # statischer Build → .output/public (Cloudflare Pages: Build-Befehl `npm run generate`, Ausgabe `.output/public`)
 ```
 
+## Inhalte pflegen (Nuxt Content + Nuxt Studio)
+
+- Inhalte liegen als Markdown in `content/` – Startseite: `content/index.md` (Titel, Description, Hero-Bild mit Alt-Text, Fokuspunkt, Bildnachweis).
+- Schema: `content.config.ts`. Daraus baut Studio die Formulare; `alt` ist Pflicht (min. 10 Zeichen), `src` öffnet die Medienbibliothek.
+- Bilder liegen in `public/img/` (max. ~2560 px, keine Originale – die gehören nach `_archiv/originale/`, nicht ins Repo). `@nuxt/image` rechnet beim `generate` AVIF/WebP in mehreren Breiten vor.
+- **Studio lokal:** `npm run dev` → Button unten links (oder `/_studio`). Änderungen landen direkt in den Dateien, veröffentlicht wird per Git.
+- **Studio auf der Live-Seite** (Kunde bearbeitet im Browser, Commit direkt nach GitHub `exopascal/Vollgold`): braucht SSR (`nuxt build`, Nitro-Preset Cloudflare + D1 für Nuxt Content) und eine GitHub-OAuth-App (`STUDIO_GITHUB_CLIENT_ID`, `STUDIO_GITHUB_CLIENT_SECRET`). Solange statisch per `npm run generate` deployt wird, ist Studio nur lokal nutzbar.
+
 ## Aufbau
 
 ```
@@ -54,7 +62,6 @@ Reihenfolge der Sections nicht ändern, ohne `target()` / `pendTarget()` in `lib
 ## Offene Punkte
 
 - **Echte Ringe:** Die Geometrie ist im Prototyp nachgebaut. Vom Goldschmied: je Ring ein CAD-Modell (GLB/OBJ/FBX), Schiene/Fassung/Steine als eigene Objekte, Ringmitte im Nullpunkt, mm. Einbau: `GLTFLoader` + Draco in `lib/ringReise.js` (Formen FA, F2, FB, FK, FC).
-- **Hero-Foto:** `<SectionsHeroSection image="/img/hero.webp" alt="…" />` – Motiv rechts, Textseite ruhig; mobiler Ausschnitt mit Motiv oben.
 - **Werktisch-Foto:** echtes Foto vom Vollgold-Werktisch (ohne Ringe, volle Auflösung) statt `public/img/werktisch.jpg`.
 - **Logo:** als SVG (hell/dunkel) – aktuell Wortmarke in Instrument Serif.
 - **Scroll-Steuerung:** Die Choreografie berechnet den Scroll-Fortschritt selbst, der Text-Intro ist eine gescrubbte GSAP-Timeline. Umbau auf GSAP ScrollTrigger möglich.
