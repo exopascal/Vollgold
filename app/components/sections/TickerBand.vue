@@ -46,13 +46,14 @@ const group = computed(() => list.value.length >= 8 ? list.value : [...list.valu
 .tick__kicker{max-width:13em;font:600 var(--vg-size-overline)/1.5 var(--vg-font-sans);letter-spacing:.18em;text-transform:uppercase;color:var(--vg-paper-100)}
 
 /* Laufbereich mit weichem Ein-/Ausblenden an den Rändern */
-.tick__viewport{flex:1;min-width:0;overflow:hidden;
+.tick__viewport{flex:1;min-width:0;overflow:hidden;padding-block:.25rem;margin-block:-.25rem;   /* Platz für Unterlängen (g, p), Bandhöhe bleibt gleich */
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 3rem,#000 calc(100% - 3rem),transparent);
           mask-image:linear-gradient(90deg,transparent,#000 3rem,#000 calc(100% - 3rem),transparent)}
 .tick__track{display:flex;width:max-content;animation:tick 48s linear infinite}
 .tick:hover .tick__track{animation-play-state:paused}
 .tick__grp{display:flex;align-items:center;flex-shrink:0}
-.tick__it{display:inline-flex;align-items:baseline;white-space:nowrap;font:400 clamp(1.25rem,2.4vw,var(--vg-size-h2))/1.1 var(--vg-font-display);letter-spacing:.005em}
+.tick__it{display:inline-flex;align-items:baseline;white-space:nowrap;font:400 clamp(1.25rem,2.4vw,var(--vg-size-h2))/1.1 var(--vg-font-display);letter-spacing:.005em;
+  will-change:transform}   /* iOS Safari: jede Stimme als eigene kleine Ebene – das mehrere tausend px breite Band wird sonst in Kacheln gemalt, einzelne bleiben beim Laufen leer (Text mitten im Wort abgeschnitten) */
 /* Trenner: Ring als eigene Linienzeichnung (Schrägansicht, vorn sichtbare Schienenstärke) in Pyrit-Gold, Strich 1.5px wie Ringprofile; kleiner Glanzpunkt in Erz-Funkeln */
 .tick__sep{flex-shrink:0;align-self:center;width:1.05em;height:.7em;margin-inline:clamp(1.25rem,3vw,2.25rem);overflow:visible}
 .tick__band{fill:none;stroke:var(--vg-gold-400);stroke-width:1.5px;vector-effect:non-scaling-stroke}
@@ -62,8 +63,9 @@ const group = computed(() => list.value.length >= 8 ? list.value : [...list.valu
 /* schmal: Label über dem Band */
 @media(max-width:640px){
   .tick{flex-direction:column;align-items:stretch;row-gap:.75rem}
-  .tick__label{border-right:0;padding-inline:1rem}
-  .tick__mark{font-size:3rem}
+  .tick__label{align-items:baseline;gap:.25rem;border-right:0;padding-inline:1rem}
+  .tick__mark{font-size:2.25rem;line-height:0;padding-top:0}   /* öffnendes „ auf der Grundlinie, direkt vor dem Text */
+  .tick__kicker{max-width:none}   /* Platz für eine Zeile */
 }
 @media(prefers-reduced-motion:reduce){
   .tick{flex-direction:column;align-items:center;row-gap:1rem}
@@ -72,7 +74,7 @@ const group = computed(() => list.value.length >= 8 ? list.value : [...list.valu
   .tick__track{animation:none;width:auto;justify-content:center}
   .tick__grp{flex-wrap:wrap;justify-content:center;flex-shrink:1;padding-inline:1.25rem;row-gap:.5rem}
   .tick__grp+.tick__grp{display:none}
-  .tick__it{font-size:clamp(1.15rem,2.4vw,1.6rem)}
+  .tick__it{font-size:clamp(1.15rem,2.4vw,1.6rem);will-change:auto}
   .tick__it--dup{display:none}   /* ruhige Ansicht: jede Stimme nur einmal */
 }
 </style>

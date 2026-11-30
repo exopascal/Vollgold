@@ -410,14 +410,17 @@ export function startRingReise(root, opts = {}) {
   pendG.add(pivot); pendG.position.y = -HANG; hangG.add(pendG); scene.add(hangG); hangG.visible = false;
   const pGold = new THREE.MeshStandardMaterial(GOLD); metalMats.push(pGold);
   // Schiebeanhänger: die Kette läuft hinter der Scheibe durch (Ösen links/rechts auf Höhe des oberen Drittels)
-  const CY = 0.13, EX = 0.47;
+  const CY = 0.13, EX = 0.5, LX = 0.22, BZ = -0.1;   // BZ: Tiefe der Kette hinter der Rückplatte (Rückseite bei -0.05, Glied ragt 0.034 vor)
+  pivot.rotation.set(0.1, -0.15, 0);
   const link = new THREE.TorusGeometry(0.026, 0.0075, 6, 14); link.scale(1.5, 1, 1);
-  const chainCurves = [-1, 1].map(sd => new THREE.CatmullRomCurve3([0, 1, 2, 3, 4].map(() => new THREE.Vector3())));
+  const chainCurves = [-1, 1].map(sd => new THREE.CatmullRomCurve3([0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3())));
   // Kette lebt mit: spread = Abstand der Stränge, lean = ein Strang spannt, der andere hängt durch, bow = seitliches Nachschleppen
   function shapeChain(spread, lean, bow) {
     chainCurves.forEach((c, ci) => { const sd = ci ? 1 : -1, k = spread * (1 + sd * lean), P = c.points;
-      P[0].set(0, CY, -0.09); P[1].set(sd * EX, CY + 0.02, -0.07);
-      P[2].set(sd * 0.85 * k + bow * 0.6, CY + 0.35, -0.12); P[3].set(sd * 1.25 * (0.5 + 0.5 * k) + bow, 2.2, -0.25 - sd * lean * 0.25); P[4].set(sd * 1.45, 5, -0.4);
+      // Mitte, Öse und Rand drehen mit der Scheibe – sonst sticht die Kette beim Drehen vorn durch
+      P[0].set(0, CY, BZ); P[1].set(sd * LX, CY, BZ); P[2].set(sd * EX, CY + 0.02, BZ - 0.03);   // Rand etwas tiefer: Reserve, bevor der Strang nach vorn zieht
+      for (let i = 0; i < 3; i++) P[i].applyEuler(pivot.rotation);
+      P[3].set(sd * 0.85 * k + bow * 0.6, CY + 0.35, -0.12); P[4].set(sd * 1.25 * (0.5 + 0.5 * k) + bow, 2.2, -0.25 - sd * lean * 0.25); P[5].set(sd * 1.45, 5, -0.4);
       c.updateArcLengths(); });
   }
   shapeChain(1, 0, 0);
@@ -471,8 +474,8 @@ export function startRingReise(root, opts = {}) {
     }
     [sts, seats, prongs].forEach(m => m.frustumCulled = false);
     // Ösen hinten, durch die die Kette läuft
-    const loop = (x) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 20), pGold); m.rotation.y = Math.PI / 2; m.position.set(x, CY, -0.075); return m; };
-    pivot.add(back, disc, cres, sts, seats, prongs, loop(-0.22), loop(0.22));
+    const loop = (x) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 20), pGold); m.rotation.y = Math.PI / 2; m.position.set(x, CY, BZ); return m; };
+    pivot.add(back, disc, cres, sts, seats, prongs, loop(-LX), loop(LX));
   }
   let swing = 0, swingV = 0, spr = 1, sprV = 0, lean = 0, bow = 0;
 
@@ -503,9 +506,10 @@ export function startRingReise(root, opts = {}) {
   let G = {};
   const scrollPos = () => scEl ? scEl.scrollTop : scrollY;
   const viewH = () => scEl ? scEl.clientHeight : innerHeight;
+  const stageH = () => scEl ? scEl.clientHeight : host.clientHeight;   // Höhe der Sticky-Bühnen = Canvas = 100lvh (innerHeight schwankt mit der Browserleiste)
   function measure() {
     const base = scEl ? scEl.getBoundingClientRect().top - scEl.scrollTop : -scrollY;
-    const m = el => { const r = el.getBoundingClientRect(), top = r.top - base; return { top, end: top + r.height - viewH() }; };
+    const m = el => { const r = el.getBoundingClientRect(), top = r.top - base; return { top, end: top + r.height - stageH() }; };
     G = { hs: m(hsEl), calm: calmPins.map(m) }; G.claim = G.calm[0];
   }
 
@@ -519,7 +523,7 @@ export function startRingReise(root, opts = {}) {
   const EXIT1 = 2.5;
   function target() {
     const y = scrollPos(), wide = !narrow();
-    const stX = wide ? LAY.left + 0.86 : 0, PX = wide ? 0.16 : 0.56, baseY = wide ? 0 : (LAY.baseY ?? 0.9), offX = -(wide ? 9 : 5);
+    const stX = wide ? LAY.left + 0.86 : 0, PX = wide ? 0.16 : 0.56, PS = PX * (wide ? 1.75 : 1.5), baseY = wide ? 0 : (LAY.y ?? 0.9), offX = -(wide ? 9 : 5);
     const o = { x: offX, y: baseY, yaw: 0, tilt: 0, spin: 0, rest: 0, form: 1, amb: 1, pair: 0, p01: 0, p12: 0, s2: 0, sB: 0, sC: 0, track: 0, station: -1, exit: 0 };
     const { hs } = G, vh = viewH();
     const cl = G.claim, formY = wide ? -0.15 : 0.55;
@@ -531,7 +535,7 @@ export function startRingReise(root, opts = {}) {
     }
     if (y < hs.top) {                                      // 1 · fertiger Ring dreht sich frontal und rollt ins Sortiment
       const k = clamp((y - cl.end) / Math.max(1, hs.top - cl.end)), e = ease(k);
-      Object.assign(o, { x: lerp(0, stX - PX, e), y: lerp(formY, baseY, e), yaw: lerp(YAW, 0, ease(clamp(k * 2.5))), spin: -TURN * e, rest: 1, form: 1, pair: seg(k, 0.12, 0.95) });   // beim Rollen entsteht der Partnerring
+      Object.assign(o, { x: wide ? lerp(0, stX - PX, e) : 0, y: lerp(formY, baseY, e), yaw: lerp(YAW, 0, ease(clamp(k * 2.5))), spin: -TURN * e, rest: 1, form: 1, pair: seg(k, 0.12, 0.95) });   // beim Rollen entsteht der Partnerring
       return o;
     }
     if (y <= hs.end) {                                     // 3 · Sortiment, horizontal: 3 Stationen
@@ -545,11 +549,12 @@ export function startRingReise(root, opts = {}) {
         roll = ease(seg(q, 0, 0.22)); rolled = s + roll;
         turn = seg(q, 0.22, 0.3) - (s < 2 ? seg(q, 0.9, 1) : 0); prog = seg(q, 0.25, 0.55);
       }
-      if (s === 1) { o.p01 = roll; o.s2 = 1 - seg(q, 0, 0.05); o.sB = prog; o.x = stX - PX * (1 + 0.75 * roll); }   // zwei Solitäre nebeneinander: Paar bleibt links versetzt   // Paar → gekordelter Verlobungsring
-      if (s === 2) { o.p01 = 1; o.p12 = roll; o.sB = 1 - seg(q, 0, 0.05); o.sC = prog; o.x = stX - PX * 1.75 * (1 - roll); }                    // → Memoire mit Farbsteinen
+      if (s === 1) { o.p01 = roll; o.s2 = 1 - seg(q, 0, 0.05); o.sB = prog; o.x = stX - lerp(PX, PS, roll); }   // zwei Solitäre nebeneinander: Paar bleibt links versetzt (PS; mobil: links und rechts gleich viel Rand)   // Paar → gekordelter Verlobungsring
+      if (s === 2) { o.p01 = 1; o.p12 = roll; o.sB = 1 - seg(q, 0, 0.05); o.sC = prog; o.x = stX - PS * (1 - roll); }                    // → Memoire mit Farbsteinen
       o.track = s === 0 ? 0 : (s - 1) + roll;
       o.spin = -TURN * rolled;                             // rollt nach rechts: eine Umdrehung je Station
-      o.yaw = lerp(0, YAW, ease(clamp(turn)));
+      const pose = ease(clamp(turn)); o.yaw = lerp(0, YAW, pose);
+      if (!wide) o.x = -[PX, PS, 0][s] * pose;             // mobil: rollt genau mittig, der Versatz des Paares kommt erst mit der Drehung in die Produktpose
       if (s === 2) {                                       // Ende der letzten Station: Unikat dreht sich frontal und rollt schon nach rechts los
         const ex = ease(seg(q, 0.8, 1)); o.exit = seg(q, 0.8, 1);
         o.x += ex * EXIT1; o.spin -= ex * EXIT1 / OUT; o.yaw *= 1 - ease(seg(q, 0.8, 0.9));
@@ -686,7 +691,7 @@ export function startRingReise(root, opts = {}) {
   }
 
   // Desktop: Ringe sitzen links in der rechten Spalte, ca. 5rem neben dem Text – Kamera fährt zurück, wenn der Platz knapp wird
-  const LAY = { left: 1 };
+  const LAY = { left: 1, y: null };    // y: Ringmitte mobil (Welt), für alle Stationen gleich
   function layout() {
     const W = host.clientWidth, H = host.clientHeight, t = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     let d = 9;
@@ -698,36 +703,40 @@ export function startRingReise(root, opts = {}) {
       LAY.A = A; LAY.rem = rem;
     }
     cam.position.set(0, 0.55 * d / 9, d); cam.lookAt(0, -0.05 * d / 9, 0);
-    // Materialwahl: unter den Ringen, bündig mit ihrer linken Kante (Desktop) bzw. links (mobil)
+    // Materialwahl: unter den Ringen, bündig mit ihrer linken Kante (Desktop) bzw. mit dem Text (mobil)
     const mEl = root.querySelector('.metal');
     if (mEl) {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, nar = narrow();
       cam.updateMatrixWorld(); const v = new THREE.Vector3(nar ? 0 : LAY.left, (nar ? 0.9 : 0) - 1.25, 0).project(cam), bot = (1 - v.y) / 2 * H;
-      mEl.style.left = nar ? '' : (LAY.A - 0.75 * rem) + 'px'; mEl.style.top = nar ? '' : (bot + 1.25 * rem) + 'px';   // mobil: oben links (CSS)
+      mEl.style.left = nar ? '' : (LAY.A - 0.75 * rem) + 'px'; mEl.style.top = nar ? '' : (bot + 1.25 * rem) + 'px';   // mobil: left aus CSS, top aus mobileStack
     }
-    if (narrow()) mobileStack(H); else { LAY.baseY = 0; hsEl.style.removeProperty('--hs-pt'); }
+    if (narrow()) mobileStack(H, mEl); else { LAY.y = null; hsEl.querySelectorAll('.hs__panel').forEach(p => p.style.removeProperty('--hs-pt')); }
     dirty = true;
   }
-  /* Mobil: Material-Switch, Ringe und Stationstext als eine Gruppe vertikal zentrieren –
-     gleich viel Luft zwischen Kopfzeile und Switch wie zwischen Text und Section-Unterkante.
-     Die Ringe sitzen mittig zwischen Switch und Label („Sortiment · …“); der Text ist oben ausgerichtet, damit das Label in jeder Station gleich steht. */
-  function mobileStack(H) {
+  /* Mobil, von oben nach unten: Ringe (mit Zieh-Hinweis), Material-Switch, Stationstext. Der Switch gehört zu den Ringen,
+     zum Text und unter dem Text bleibt mehr Luft. Ein Layout für alle Stationen: Die höchsten Ringe und der längste Text bestimmen
+     die Abstände – Ringe, Switch, Zieh-Hinweis und Label stehen überall gleich, kleinere Ringe und kürzere Texte haben mehr Luft. */
+  function mobileStack(H, mEl) {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const secH = hsEl.querySelector('.hs__sticky').clientHeight || H;            // Section = 100svh, Canvas = 100lvh (oben bündig)
+    const secH = track.clientHeight || H;            // Inhalt = 100svh (Section 100lvh minus --bar), Canvas = 100lvh (oben bündig)
     const headB = root.querySelector('.top')?.getBoundingClientRect().bottom || 0;
-    const txts = [...hsEl.querySelectorAll('.hs__panel .txt')];
-    let txtH = 0, txtPT = 0;
-    txts.forEach(el => { const cs = getComputedStyle(el), pt = parseFloat(cs.paddingTop), pb = parseFloat(cs.paddingBottom);
-      txtH = Math.max(txtH, el.offsetHeight - pt - pb); txtPT = pt; });                // sichtbarer Text ohne Innenabstand der Lesefläche
     cam.updateMatrixWorld();
     const sy = wy => (1 - new THREE.Vector3(0, wy, 0).project(cam).y) / 2 * H;   // Welt-y → Bildschirm-y
-    const unit = sy(0) - sy(1), ringH = 2 * OUT * unit;                          // sichtbare Ringhöhe
-    const swH = 1.125 * rem, swIn = (2.75 - 1.125) / 2 * rem, gap = 2 * rem;      // sichtbarer Metallpunkt (Button hat 2.75rem Tippfläche)
-    const pad = Math.max(2.5 * rem, (secH - headB - (swH + gap + ringH + gap + txtH)) / 2);
-    const swTop = headB + pad, swB = swTop + swH, labelTop = swB + gap + ringH + gap;
-    LAY.baseY = (sy(0) - (swB + labelTop) / 2) / unit;                            // Ringmitte = Mitte zwischen Switch und Label
-    const mEl = root.querySelector('.metal'); if (mEl) mEl.style.top = (swTop - swIn) + 'px';
-    hsEl.style.setProperty('--hs-pt', Math.max(0, labelTop - txtPT) + 'px');
+    const unit = sy(0) - sy(1), ringH = 2 * OUT * unit;                          // Höhe der höchsten Ringe (Außenmaß)
+    const swH = 1.125 * rem, swIn = (2.75 - 1.125) / 2 * rem;                    // sichtbarer Metallpunkt (Button hat 2.75rem Tippfläche)
+    const panels = [...hsEl.querySelectorAll('.hs__panel')].map(panel => {
+      const el = panel.querySelector('.txt'), cs = getComputedStyle(el), pt = parseFloat(cs.paddingTop);
+      return { panel, pt, h: el.offsetHeight - pt - parseFloat(cs.paddingBottom) };   // sichtbarer Text ohne Innenabstand der Lesefläche
+    });
+    const free = secH - headB - swH - ringH - Math.max(...panels.map(p => p.h));
+    // freier Platz: 32 % über den Ringen (dort sitzt der Zieh-Hinweis), 16 % Ringe → Switch, 24 % Switch → Text, 28 % unter dem längsten Text
+    const gapSw = Math.max(0.5 * rem, free * 0.16);
+    const gapTxt = Math.max(0.5 * rem, Math.min(1.5 * rem, free * 0.45), free * 0.24);   // möglichst mind. 1.5rem, auch auf niedrigen Displays
+    const ringTop = headB + Math.max(0.5 * rem, (free - gapSw - gapTxt) * 32 / 60);    // Rest außen 32:28
+    const swTop = ringTop + ringH + gapSw, labelTop = swTop + swH + gapTxt;
+    panels.forEach(({ panel, pt }) => panel.style.setProperty('--hs-pt', Math.max(0, labelTop - pt) + 'px'));
+    if (mEl) mEl.style.top = (swTop - swIn).toFixed(1) + 'px';
+    LAY.y = (sy(0) - (ringTop + ringH / 2)) / unit;
   }
   let lastW = 0, lastH = 0;
   function resize() {
@@ -758,6 +767,7 @@ export function startRingReise(root, opts = {}) {
   let lastF = 0, uY = 0, uT = 0, uVY = 0, uVT = 0, pY = 0, pT = 0, pVY = 0, pVT = 0;
   const drag = { on: false, who: '', x: 0, y: 0, t: 0, touch: false };
   const EXT = [[-0.78, 1.85], [-0.66, 2.4], [-0.68, 0.98]];      // linke/rechte Ausdehnung je Station (Welt, relativ zur Ringmitte)
+  const HINT_X = 1.42;                                     // mobil: rechte Kante des breitesten Ensembles (zwei Solitäre), Welt
   const dragHint = root.querySelector('.rr-drag'); let hintShown = false, hintDone = false;
   function hitBox() {                                       // Bildschirmrechteck des drehbaren Objekts – oder null
     const hr = host.getBoundingClientRect(), tg = lastTg;
@@ -846,7 +856,7 @@ export function startRingReise(root, opts = {}) {
     if (!drag.on) { uVY += -uY * 0.05 * dF; uVY *= Math.pow(0.86, dF); uY += uVY * dF; uVT += -uT * 0.06 * dF; uVT *= Math.pow(0.84, dF); uT += uVT * dF; }
     const uLive = drag.on || Math.abs(uY) + Math.abs(uVY) + Math.abs(uT) + Math.abs(uVT) > 1e-4;
     spinG.rotation.z = cur.spin; spin2G.rotation.z = cur.spin;
-    uB.position.z = -lerp(SEP0, SEP1 + 0.4 * ease(clamp(sh.p01)), ease(clamp(Math.abs(cur.yaw / YAW))));   // Partnerring tritt neben den Ehering, zwei Solitäre brauchen mehr Abstand
+    uB.position.z = -lerp(SEP0, SEP1 + (narrow() ? 0.2 : 0.4) * ease(clamp(sh.p01)), ease(clamp(Math.abs(cur.yaw / YAW))));   // Partnerring tritt neben den Ehering, zwei Solitäre brauchen mehr Abstand (mobil weniger, sonst kleben sie am Rand)
     { const base = uB.position.z, c = sh.pair * (1 - sh.p12) > 0.01 ? base / 2 : 0;   // Drehteller-Mitte = Mitte des Paares
       uB.position.z = base - c; spinG.position.z = -c; uG.position.z = c; uG.rotation.set(uT, uY, 0, 'YXZ'); }
     pose.updateMatrixWorld(true); invA.copy(ringG.matrixWorld).invert(); inv2.copy(ring2G.matrixWorld).invert();
@@ -868,7 +878,11 @@ export function startRingReise(root, opts = {}) {
     shadow2.rotation.z = shadow.rotation.z; shadow2.scale.copy(shadow.scale).multiplyScalar(0.9);
     if (dragHint && !hintDone && !reduce) {
       const b = hitBox(), show = !!b && !drag.on && Math.abs(uY) + Math.abs(pY) < 0.12;   // Hinweis bleibt stehen, solange sich etwas drehen lässt (Ringe und Anhänger)
-      if (show) { dragHint.style.left = Math.min(b.x1 - 4 * 16, innerWidth - dragHint.offsetWidth - 12) + 'px'; dragHint.style.top = (b.y0 + 8) + 'px'; }
+      if (show) {
+        let { x1, y0 } = b;
+        if (LAY.y !== null) { const hr = host.getBoundingClientRect(); _v.set(HINT_X, LAY.y + 1.3, 0).project(cam); x1 = hr.left + (_v.x + 1) / 2 * hr.width; y0 = hr.top + (1 - _v.y) / 2 * hr.height; }   // mobil: in jeder Station an derselben Stelle
+        dragHint.style.left = Math.min(x1 - 4 * 16, innerWidth - dragHint.offsetWidth - 12) + 'px'; dragHint.style.top = (y0 + 8) + 'px';
+      }
       if (show !== hintShown) { hintShown = show; dragHint.classList.toggle('on', show); }
     }
     if (hint && !hintGone && y > 40) { hintGone = true; hint.style.opacity = 0; }
@@ -880,14 +894,14 @@ export function startRingReise(root, opts = {}) {
         if (!hangG.visible) { hangG.visible = true; swing = pt.ang; swingV = 0; hangG.position.set(pt.x, pt.y + HANG, 0); }
         if (reduce) { swing = pt.ang; swingV = 0; }
         else { swingV += (pt.ang - swing) * 0.014; swingV *= 0.965; swing += swingV; }
+        const t = performance.now() / 1000;
+        pivot.rotation.set(0.1 + pT, (reduce ? -0.15 : -0.15 + Math.sin(t * 0.6) * 0.28) + pY, -swingV * 4);   // Anhänger dreht leicht nach (vor shapeChain: die Kette folgt der Drehung)
         // Kette atmet mit: schnell = Stränge rücken zusammen, an den Umkehrpunkten öffnen sie sich wieder (eigene, träge Feder)
         if (!reduce) { sprV += ((1 - Math.min(0.3, Math.abs(swingV) * 14)) - spr) * 0.06; sprV *= 0.86; spr += sprV;
           lean += (Math.max(-0.25, Math.min(0.25, swing * 0.5)) - lean) * 0.1; bow += (-swingV * 5 - bow) * 0.12;
           shapeChain(spr, lean, bow); layChain(); }   // Feder + Dämpfung → Überschwingen wie ein echtes Pendel
         const hy = hangG.position.y + (pt.y + HANG - hangG.position.y) * f;
         hangG.position.set(pt.x, hy, 0); hangG.rotation.z = swing;
-        const t = performance.now() / 1000;
-        pivot.rotation.set(0.1 + pT, (reduce ? -0.15 : -0.15 + Math.sin(t * 0.6) * 0.28) + pY, -swingV * 4);   // Anhänger dreht leicht nach
         pendLive = !reduce || Math.abs(swingV) > 1e-5 || Math.abs(pt.y + HANG - hy) > 1e-4;
       } else if (hangG.visible) { hangG.visible = false; pendLive = true; }
     }

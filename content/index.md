@@ -7,11 +7,12 @@ hero:
   position: 50% 35%
 ticker:
   - Authentische, ehrliche Beratung
-  - So gut beraten wie selten
   - Das Auge für die kleinsten Details
   - So viel Leidenschaft
-  - Nicht ums Verkaufen
+  - Unfassbare Kompetenz
   - Super leckerer Kaffee ☕
+  - So gut beraten wie selten
+  - Es ging um uns und unsere Wünsche
 ---
 
 
