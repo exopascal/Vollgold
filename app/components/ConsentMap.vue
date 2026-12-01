@@ -6,24 +6,15 @@ const { granted, allow, settings } = useConsent('google-maps')
 </script>
 
 <template>
-  <div class="cmap" :style="{ aspectRatio: ratio }">
-    <iframe v-if="granted" :src="props.src" :title="title" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen />
-    <div v-else class="cmap__ph">
-      <p class="cmap__t">{{ title }}</p>
+  <div class="relative w-full overflow-hidden rounded border border-hairline bg-paper-200" :style="{ aspectRatio: ratio }">
+    <iframe v-if="granted" class="absolute inset-0 size-full" :src="props.src" :title="title" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen />
+    <div v-else class="absolute inset-0 grid max-w-[30rem] content-center justify-items-start gap-3 p-6">
+      <p class="font-display text-[1.5rem] leading-[1.1] text-ink">{{ title }}</p>
       <p>Die Karte wird von Google Maps geladen. Dabei wird u. a. deine IP-Adresse an Google übertragen.</p>
-      <div class="cmap__a">
-        <button type="button" class="btn" @click="allow">Karte laden</button>
-        <button type="button" class="lnk cmap__s" @click="settings">Einstellungen</button>
+      <div class="mt-1 flex flex-wrap items-center gap-4">
+        <UiButton @click="allow">Karte laden</UiButton>
+        <UiTextLink @click="settings">Einstellungen</UiTextLink>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped>
-.cmap{position:relative;width:100%;background:var(--vg-paper-200);border:1px solid var(--vg-hairline);border-radius:var(--vg-radius,.125rem);overflow:hidden}
-.cmap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.cmap__ph{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;gap:.75rem;padding:1.5rem;max-width:30rem}
-.cmap__t{font:400 1.5rem/1.1 var(--vg-font-display);color:var(--vg-ink)}
-.cmap__a{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-top:.25rem}
-.cmap__s{border:0;background:none;padding:0 0 3px;font:inherit;font-weight:600;cursor:pointer}
-</style>

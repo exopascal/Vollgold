@@ -1,3 +1,5 @@
+import tailwindcss from '@tailwindcss/vite'
+
 // Vollgold – Nuxt 4. Statisch generierbar für Cloudflare Pages (`npm run generate` → .output/public).
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
@@ -15,7 +17,7 @@ export default defineNuxtConfig({
     '@fontsource/manrope/400.css', '@fontsource/manrope/600.css',
     '@fontsource/instrument-serif/400.css', '@fontsource/instrument-serif/400-italic.css',
     '@fontsource/caveat/500.css', '@fontsource/jetbrains-mono/500.css',
-    '~/assets/css/tokens.css', '~/assets/css/ringreise.css', '~/assets/css/klaro.css'
+    '~/assets/css/main.css', '~/assets/css/klaro.css'
   ],
   app: {
     head: {
@@ -31,5 +33,5 @@ export default defineNuxtConfig({
       ]
     }
   },
-  vite: { optimizeDeps: { include: ['three', 'gsap'] } }
+  vite: { plugins: [tailwindcss()], optimizeDeps: { include: ['three', 'gsap'] } }
 })

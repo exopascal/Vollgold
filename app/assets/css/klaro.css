@@ -21,5 +21,3 @@
 .klaro .cm-btn:focus-visible,.klaro a:focus-visible,.klaro input:focus-visible+.cm-list-label .slider{outline:2px solid var(--vg-ink);outline-offset:2px}
 .klaro a{color:var(--vg-ink)!important}
 @media(max-width:719px){.klaro{--notice-max-width:none;--notice-left:.75rem;--notice-right:.75rem}}
-/* Footer-Link „Cookie-Einstellungen“ ist ein Button */
-.foot .linkbtn{border:0;background:none;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}

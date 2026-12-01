@@ -1,7 +1,7 @@
 # Vollgold – Startseite (Ring-Reise) · Nuxt 4
 
 Landingpage der Goldschmiede Vollgold bis zur Section **Familiengold**, inkl. Styleguide.
-Stack: **Nuxt 4 / Vue 3**, **Three.js** (3D-Ringe), **GSAP** (Scroll-Intro). Statisch generierbar für **Cloudflare Pages**.
+Stack: **Nuxt 4 / Vue 3**, **Tailwind CSS 4**, **Three.js** (3D-Ringe), **GSAP** (Scroll-Intro). Statisch generierbar für **Cloudflare Pages**.
 
 ## Start
 
@@ -31,12 +31,14 @@ app/
     AppHeader.vue / AppFooter.vue
     RingReise.client.vue      3D-Ebene (nur Browser), lädt lib/ringReise.js nach
     sections/                 HeroSection, ClaimSection, SortimentSection, FamiliengoldSection
-    ui/MetalSwitch.vue        Gelbgold · Roségold · Weißgold · Platin
+    ui/                       Button, TextLink (Goldlinie), StationText, MetalSwitch (Gelbgold · Roségold · Weißgold · Platin)
   lib/ringReise.js            Engine: Szene, Ringe, Steine, Gravur, Choreografie, Drehen per Ziehen
   assets/
     tokens.json               Design-Tokens (Quelle: Design System „Vollgold“)
     css/tokens.css            CSS-Variablen --vg-* (aus tokens.json)
-    css/ringreise.css         Layout + Styles der Startseite
+    css/main.css              Tailwind: Theme (aus den --vg-*-Tokens), Basis-Styles, eigene Utilities
+    css/ringreise.css         nur Styles für Elemente, die lib/ringReise.js zur Laufzeit erzeugt
+    css/klaro.css             Cookie-Hinweis (fremdes HTML, daher normales CSS)
 public/
   hdri/studio.exr             Studio-Lichtumgebung (CC0, Poly Haven) für realistisches Gold
   img/werktisch.jpg           Hintergrund Typo-Section (Platzhalter, s. u.)
@@ -44,9 +46,19 @@ docs/styleguide/              Markenleitfaden: README (Haltung, Sprache, Farbe, 
                               Bewegung.md (GSAP-Regeln), tokens.json, Komponenten-Beschreibungen
 ```
 
+## Styling (Tailwind CSS 4)
+
+- Einbindung über `@tailwindcss/vite` in `nuxt.config.ts`, Konfiguration in `app/assets/css/main.css` (keine `tailwind.config`).
+- **Nur Markenwerte:** Die Standardfarben, -schriftgrößen und -radien von Tailwind sind abgeschaltet. Es gibt z. B. `bg-paper-100`, `text-mauve-700`, `font-display`, `text-h2`, `rounded`, `p-vg-m`.
+- **Farbrollen** `ink`, `muted`, `mauve`, `gold` wechseln mit der Umgebung: In der Utility `werktisch` (dunkle Section) werden sie hell.
+- **Eigene Utilities:** `eyebrow` (Mono), `kicker` (Manrope), `goldlinie`, `werktisch` und `artikel` (Markdown-Text im Blog). Variante `on:` = Zustände, die die Engine setzt (`.is-on`, `.on`).
+- **Breakpoints in px** (xs 380, sm 641, md 720, lg 900, xl 1024). `md` muss zur 720-px-Grenze in `lib/ringReise.js` passen.
+- **Links** sind standardmäßig unterstrichen, sonst `no-underline` setzen.
+- **Browser:** Tailwind 4 setzt Safari 16.4, Chrome 111 oder Firefox 128 voraus.
+
 ## Wie die Ring-Reise an der Seite hängt
 
-`pages/index.vue` übergibt den Seiten-Container an `<RingReise :root>`. Die Engine findet ihre Bühnen über Klassen/IDs:
+`pages/index.vue` übergibt den Seiten-Container an `<RingReise :root>`. Die Engine findet ihre Bühnen über Klassen/IDs. Diese Klassen haben keine eigenen Styles, sind aber **Hooks – nicht entfernen**:
 
 | Element | Rolle |
 |---|---|
@@ -54,6 +66,7 @@ docs/styleguide/              Markenleitfaden: README (Haltung, Sprache, Farbe, 
 | `#sortiment` `.hs__track` `.hs__panel .txt` | horizontaler Scroll, 3 Stationen, Text wird vom Ring freigelegt |
 | `.metal [data-m]` | Materialwahl |
 | `.rr-pin.calm` (2.) = FamiliengoldSection | Kettenanhänger schwingt als Pendel herein |
+| `.top` (Header) | Höhe der Kopfzeile für das mobile Layout |
 | `#rr-canvas`, `.rr-drag` | 3D-Ebene, Hinweis „zum Drehen ziehen“ |
 
 Reihenfolge der Sections nicht ändern, ohne `target()` / `pendTarget()` in `lib/ringReise.js` anzupassen.

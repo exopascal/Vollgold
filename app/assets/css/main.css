@@ -1,0 +1,171 @@
+/* Tailwind v4 – Einstieg und Theme. Werte kommen aus tokens.css (generiert aus tokens.json), hier werden sie nur auf Utilities abgebildet.
+   source(): nur app/ nach Klassen durchsuchen, nicht docs/ oder content/. */
+@import "tailwindcss" source("../../");
+@import "./tokens.css";
+@import "./ringreise.css";
+
+/* Wie bisher auch auf Touch: Antippen löst :hover aus (hält z. B. das Laufband an) */
+@custom-variant hover (&:hover);
+/* Zustände, die ringReise.js setzt: .metal.is-on, .rr-drag.on */
+@custom-variant on (&:is(.is-on, .on));
+
+/* Tailwind-Standardpalette, -Schriftgrößen und -Radien sind aus: Es gibt nur, was im Styleguide steht. */
+@theme {
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --breakpoint-*: initial;
+
+  /* px statt rem: md muss exakt zur 720-px-Grenze in ringReise.js (narrow()) passen */
+  --breakpoint-xs: 380px;
+  --breakpoint-sm: 641px;
+  --breakpoint-md: 720px;
+  --breakpoint-lg: 900px;
+  --breakpoint-xl: 1024px;
+
+  --default-transition-timing-function: ease;
+
+  --animate-ticker: ticker 48s linear infinite;
+  @keyframes ticker { to { transform: translate3d(-50%, 0, 0) } }
+}
+
+@theme inline {
+  --color-white: #fff;
+
+  /* Rollen: wechseln mit der Umgebung (siehe `werktisch` unten) */
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-mauve: var(--mauve);
+  --color-gold: var(--gold);
+
+  /* Feste Markenfarben */
+  --color-paper-100: var(--vg-paper-100);
+  --color-paper-200: var(--vg-paper-200);
+  --color-hairline: var(--vg-hairline);
+  --color-mauve-100: var(--vg-mauve-100);
+  --color-mauve-300: var(--vg-mauve-300);
+  --color-mauve-500: var(--vg-mauve-500);
+  --color-mauve-700: var(--vg-mauve-700);
+  --color-on-mauve: var(--vg-on-mauve);
+  --color-on-mauve-700: var(--vg-on-mauve-700);
+  --color-gold-100: var(--vg-gold-100);
+  --color-gold-400: var(--vg-gold-400);   /* Material, nie Schrift auf Papier */
+  --color-gold-700: var(--vg-gold-700);
+  --color-erz-300: var(--vg-erz-300);
+  --color-erz-500: var(--vg-erz-500);
+
+  --font-display: var(--vg-font-display);
+  --font-sans: var(--vg-font-sans);
+  --font-hand: var(--vg-font-hand);
+  --font-mono: var(--vg-font-mono);
+
+  --text-display-xl: var(--vg-size-display-xl);
+  --text-display-l: var(--vg-size-display-l);
+  --text-h1: var(--vg-size-h1);
+  --text-h2: var(--vg-size-h2);
+  --text-h3: var(--vg-size-h3);
+  --text-body-l: var(--vg-size-body-l);
+  --text-body: var(--vg-size-body);
+  --text-small: var(--vg-size-small);
+  --text-button: var(--vg-size-button);
+  --text-hand: var(--vg-size-hand);
+  --text-overline: var(--vg-size-overline);
+  --text-spec: var(--vg-size-spec);
+
+  /* Marken-Abstände als p-vg-m, gap-vg-l … (Präfix, damit max-w-xl & Co. nicht überschrieben werden) */
+  --spacing-vg-xs: var(--vg-space-xs);
+  --spacing-vg-s: var(--vg-space-s);
+  --spacing-vg-m: var(--vg-space-m);
+  --spacing-vg-l: var(--vg-space-l);
+  --spacing-vg-xl: var(--vg-space-xl);
+  --spacing-gutter: max(6vw, 1.25rem);    /* seitlicher Seitenrand ab md */
+
+  --radius: var(--vg-radius);             /* `rounded` = der einzige Eckenradius */
+  --shadow-lift: var(--vg-shadow-lift);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --ink: var(--vg-ink);
+    --muted: var(--vg-ink-muted);
+    --mauve: var(--vg-mauve-500);
+    --gold: var(--vg-gold-700);
+    --sec: var(--vg-paper-100);           /* Grundfarbe der aktuellen Section, auch für Leseflächen */
+    /* Vollflächig auf dem Handy: Sections/Hintergründe sind 100lvh hoch (auch bei eingefahrener Browserleiste kein Streifen unten).
+       --bar = Höhe der ein-/ausfahrenden Leiste; als Innenabstand unten bleibt der Inhalt immer im sichtbaren Bereich (100svh). Desktop: 0 */
+    --bar: calc(100lvh - 100svh);
+  }
+  * { min-width: 0 }
+  html { overflow-x: clip }               /* iOS: ohne das wächst der Layout-Viewport bei Überbreite mit – und das fixe 3D-Canvas mit ihm */
+  body { max-width: 100%; overflow-x: clip; background: var(--vg-paper-100); color: var(--ink); font: 1rem/1.6 var(--vg-font-sans) }
+  h1, h2 {
+    font: 400 clamp(2.25rem, 5vw, 3.5rem)/1.05 var(--vg-font-display);
+    text-wrap: balance;
+    @variant max-md { font-size: clamp(2rem, 9vw, 2.5rem) }
+  }
+  h1 em, h2 em { color: var(--mauve) }
+  p { color: var(--muted) }
+  a { text-decoration: underline }        /* Preflight nimmt sie weg: Textlinks (z. B. im Blog) dürfen nicht nur an der Farbe erkennbar sein. Sonst: no-underline */
+}
+
+/* Werktisch: die einzige dunkle Umgebung. Dreht die Farbrollen um, alle text-ink/text-muted/… darin ziehen mit. */
+@utility werktisch {
+  --sec: var(--vg-ink);
+  --ink: var(--vg-paper-100);
+  --muted: var(--vg-hairline);
+  --mauve: #e3a6c2;
+  --gold: var(--vg-erz-300);
+}
+
+/* Eyebrow / Werkstattnotiz: Mono-Versalien */
+@utility eyebrow {
+  font-family: var(--vg-font-mono);
+  font-size: var(--vg-size-overline);
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+/* Kleine Versalien-Zeile in Manrope (Kategorien, Kastentitel im Blog). Gegenstück in Mono: `eyebrow` */
+@utility kicker {
+  font-family: var(--vg-font-sans);
+  font-size: var(--vg-size-overline);
+  font-weight: 600;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+/* Artikeltext: Das HTML kommt aus Markdown (ContentRenderer), dort lassen sich keine Klassen setzen. */
+@utility artikel {
+  font-size: var(--vg-size-body-l);
+  line-height: 1.7;
+  color: var(--ink);
+  h2 { margin: var(--vg-space-l) 0 var(--vg-space-s); font: 400 var(--vg-size-h2)/1.1 var(--vg-font-display) }
+  h3 { margin: var(--vg-space-m) 0 var(--vg-space-xs); font: 600 var(--vg-size-h3)/1.3 var(--vg-font-sans) }
+  p { margin: 0 0 var(--vg-space-s) }
+  ul, ol { margin: 0 0 var(--vg-space-s); padding-left: var(--vg-space-m) }
+  ul { list-style: disc }
+  ol { list-style: decimal }
+  li { margin-bottom: var(--vg-space-xs) }
+  li::marker { color: var(--vg-mauve-500) }
+  a { color: var(--vg-mauve-700); text-underline-offset: 3px }   /* mauve-500 hat auf Papier zu wenig Kontrast für Text */
+  h2 a, h3 a { color: inherit; text-decoration: none }
+  blockquote { margin: var(--vg-space-m) 0; padding-left: var(--vg-space-s); border-left: 2px solid var(--vg-mauve-500); font-family: var(--vg-font-display); font-size: 1.5rem; line-height: 1.3 }
+  blockquote p { margin: 0 }
+  table { width: 100%; margin: var(--vg-space-m) 0; border-collapse: collapse; font-size: var(--vg-size-small) }
+  th, td { padding: var(--vg-space-xs) var(--vg-space-s); border: 1px solid var(--vg-hairline); text-align: left }
+  th { background: var(--vg-paper-200); font-weight: 600 }
+  img { max-width: 100%; height: auto; border-radius: var(--vg-radius) }
+  hr { margin: var(--vg-space-l) 0; border: 0; border-top: 1px solid var(--vg-hairline) }
+}
+
+/* Goldlinie (Feilenstrich): gold-400, 2px, wächst bei Hover UND Fokus von links, läuft nach rechts aus (docs/styleguide/Bewegung.md).
+   aria-current="page" → Linie bleibt stehen. */
+@utility goldlinie {
+  background: linear-gradient(var(--vg-gold-400), var(--vg-gold-400)) no-repeat 100% 100%/0 2px;
+  transition: background-size .35s;
+  &:hover, &:focus-visible, &[aria-current="page"] { background-position: 0 100%; background-size: 100% 2px }
+}

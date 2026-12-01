@@ -575,7 +575,7 @@ export function startRingReise(root, opts = {}) {
     const em = w.querySelector('h1 em, h2 em'); if (!em) return null;
     const word = em.textContent;
     em.textContent = '';
-    const sr = document.createElement('span'); sr.className = 'rr-sr'; sr.textContent = word; em.appendChild(sr);
+    const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = word; em.appendChild(sr);
     const svg = document.createElementNS(SVGNS, 'svg'); svg.setAttribute('aria-hidden', 'true'); svg.classList.add('rr-write');
     em.appendChild(svg);
     return { em, svg, word, p: -1 };
