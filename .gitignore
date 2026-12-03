@@ -13,3 +13,6 @@ dist
 # Backups / Archive
 Claude outputs/
 _archiv/
+
+# Screenshots (lokal)
+shots/
