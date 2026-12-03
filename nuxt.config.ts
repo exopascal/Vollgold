@@ -4,7 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  modules: ['@nuxt/content', '@nuxt/image', 'nuxt-studio'],
+  // ./modules/admin: lokales Backend unter /admin – nur bei npm run dev, nicht im Build
+  modules: ['@nuxt/content', '@nuxt/image', 'nuxt-studio', './modules/admin'],
   // Bilder: beim `generate` als AVIF/WebP in mehreren Breiten vorgerechnet (IPX)
   image: { quality: 72, format: ['avif', 'webp'], screens: { xs: 480, sm: 640, md: 960, lg: 1440, xl: 1920, xxl: 2560 } },
   // Nuxt Studio: lokal (npm run dev) sofort nutzbar; Veröffentlichen aus der Live-Seite braucht SSR + OAuth (s. README)
@@ -19,6 +20,9 @@ export default defineNuxtConfig({
     '@fontsource/caveat/500.css', '@fontsource/jetbrains-mono/500.css',
     '~/assets/css/main.css', '~/assets/css/klaro.css'
   ],
+  // Seitenübergang „Ring-Dreh“ über die View Transitions API (components/RingUebergang.client.vue); ohne Browser-Unterstützung greift der Vue-Rückfall.
+  // Nuxt 4.7 lädt das Router-Plugin nur über experimental.viewTransition – app.viewTransition allein reicht nicht.
+  experimental: { viewTransition: true },
   app: {
     head: {
       htmlAttrs: { lang: 'de' },
@@ -33,5 +37,7 @@ export default defineNuxtConfig({
       ]
     }
   },
+  // Matomo (Statistik): selbst gehostet, lädt erst nach Einwilligung (plugins/matomo.client.ts)
+  runtimeConfig: { public: { matomo: { url: 'https://statistik.trainhybrid.de/', siteId: '1' } } },
   vite: { plugins: [tailwindcss()], optimizeDeps: { include: ['three', 'gsap'] } }
 })

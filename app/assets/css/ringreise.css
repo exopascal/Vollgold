@@ -10,7 +10,7 @@
 
   /* Typo-Satz: Wörter (.pw) und einzeln erscheinende Buchstaben (.pc). --hot (1 → 0) steuert GSAP: golden glühend → abgekühlt */
   .pw{white-space:nowrap}
-  .pc{display:inline-block;color:color-mix(in srgb,#f3d27a calc(var(--hot,0) * 100%),var(--ink));text-shadow:0 0 calc(var(--hot,0) * .5em) rgba(231,195,82,calc(var(--hot,0) * .8)),0 0 1.2rem rgba(36,28,23,.9)}
+  .pc{display:inline-block;color:color-mix(in srgb,#f3d27a calc(var(--hot,0) * 100%),var(--ink));text-shadow:0 0 calc(var(--hot,0) * .5em) rgba(231,195,82,calc(var(--hot,0) * .8)),0 1px 3px rgba(36,28,23,.6)}
   em .pc{color:color-mix(in srgb,#f3d27a calc(var(--hot,0) * 100%),var(--gold))}  /* „schmieden“: glüht auf wie alle Buchstaben, bleibt dann gold */
 
   /* Drehen per Ziehen */

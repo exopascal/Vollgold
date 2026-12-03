@@ -1,6 +1,6 @@
 # Vollgold – Startseite (Ring-Reise) · Nuxt 4
 
-Landingpage der Goldschmiede Vollgold bis zur Section **Familiengold**, inkl. Styleguide.
+Landingpage der Goldschmiede Vollgold bis zur Section **Unikate**, inkl. Styleguide.
 Stack: **Nuxt 4 / Vue 3**, **Tailwind CSS 4**, **Three.js** (3D-Ringe), **GSAP** (Scroll-Intro). Statisch generierbar für **Cloudflare Pages**.
 
 ## Start
@@ -19,18 +19,28 @@ npm run generate   # statischer Build → .output/public (Cloudflare Pages: Buil
 - **Studio lokal:** `npm run dev` → Button unten links (oder `/_studio`). Änderungen landen direkt in den Dateien, veröffentlicht wird per Git.
 - **Studio auf der Live-Seite** (Kunde bearbeitet im Browser, Commit direkt nach GitHub `exopascal/Vollgold`): braucht SSR (`nuxt build`, Nitro-Preset Cloudflare + D1 für Nuxt Content) und eine GitHub-OAuth-App (`STUDIO_GITHUB_CLIENT_ID`, `STUDIO_GITHUB_CLIENT_SECRET`). Solange statisch per `npm run generate` deployt wird, ist Studio nur lokal nutzbar.
 
+## Admin-Backend (lokal)
+
+- `npm run dev` → **`/admin`**. Nur lokal: `modules/admin.ts` hängt Seiten und API nur im Dev-Modus ein, im Build existiert `/admin` nicht.
+- **Übersicht:** Kennzahlen + alle offenen Punkte (Fehler/Hinweise). **Medien:** alle Dateien aus `public/` mit Format, Maßen, Größe, automatisch erzeugten Breiten, Metadaten und *wo sie verwendet werden* (Seite › Abschnitt › Datei:Zeile, Alt-Text an der Stelle). **Seiten & SEO:** Title/Description wie Google sie bekommt, Längen, Keywords, Doppelungen, GEO-Felder, Google-Vorschau.
+- Liest live aus dem Projekt, keine eigene Datenhaltung. Bearbeitet wird in VS Code („✎“-Links öffnen Datei und Zeile).
+- **Medienbibliothek:** `content/medien/<name>.yml` (Titel, Beschreibung, Standard-Alt, Credit, eigene Ausschnitte `mobil`/`tablet`). Anlegen per Button im Backend. Verwendungen werden nicht gepflegt, sondern ermittelt.
+- **SEO/GEO je Seite:** `seo`-Block im Frontmatter (`title`, `description`, `keyword`, `nebenkeywords`, `bild`, `noindex`, `geo.kernaussage`, `geo.faq`). Leere Felder fallen auf `title`/`description` der Seite zurück (`app/composables/useSeiteSeo.ts`).
+- **Startseiten-Texte:** `content/index.md` → `abschnitte` (hero, claim, sortiment[3], unikate). `*Wort*` = kursiv/Mauve (`UiBetont`).
+- Code: `modules/admin.ts`, `admin/` (pages, components, server, utils.ts mit allen Prüfregeln). Keywords/Cluster folgen mit der Sistrix-Anbindung.
+
 ## Aufbau
 
 ```
 app/
   app.vue
   pages/
-    index.vue                 Startseite: Hero → Claim → Sortiment → Familiengold
+    index.vue                 Startseite: Hero → Claim → Sortiment → Unikate
     styleguide.vue            Tokens, Typo, Bausteine (live aus assets/tokens.json)
   components/
     AppHeader.vue / AppFooter.vue
     RingReise.client.vue      3D-Ebene (nur Browser), lädt lib/ringReise.js nach
-    sections/                 HeroSection, ClaimSection, SortimentSection, FamiliengoldSection
+    sections/                 HeroSection, ClaimSection, SortimentSection, UnikateSection
     ui/                       Button, TextLink (Goldlinie), StationText, MetalSwitch (Gelbgold · Roségold · Weißgold · Platin)
   lib/ringReise.js            Engine: Szene, Ringe, Steine, Gravur, Choreografie, Drehen per Ziehen
   assets/
@@ -51,7 +61,7 @@ docs/styleguide/              Markenleitfaden: README (Haltung, Sprache, Farbe, 
 - Einbindung über `@tailwindcss/vite` in `nuxt.config.ts`, Konfiguration in `app/assets/css/main.css` (keine `tailwind.config`).
 - **Nur Markenwerte:** Die Standardfarben, -schriftgrößen und -radien von Tailwind sind abgeschaltet. Es gibt z. B. `bg-paper-100`, `text-mauve-700`, `font-display`, `text-h2`, `rounded`, `p-vg-m`.
 - **Farbrollen** `ink`, `muted`, `mauve`, `gold` wechseln mit der Umgebung: In der Utility `werktisch` (dunkle Section) werden sie hell.
-- **Eigene Utilities:** `eyebrow` (Mono), `kicker` (Manrope), `goldlinie`, `werktisch` und `artikel` (Markdown-Text im Blog). Variante `on:` = Zustände, die die Engine setzt (`.is-on`, `.on`).
+- **Eigene Utilities:** `eyebrow` (Mono), `kicker` (Manrope), `goldlinie`, `werktisch` und `artikel` (Markdown-Text im Journal). Variante `on:` = Zustände, die die Engine setzt (`.is-on`, `.on`).
 - **Breakpoints in px** (xs 380, sm 641, md 720, lg 900, xl 1024). `md` muss zur 720-px-Grenze in `lib/ringReise.js` passen.
 - **Links** sind standardmäßig unterstrichen, sonst `no-underline` setzen.
 - **Browser:** Tailwind 4 setzt Safari 16.4, Chrome 111 oder Firefox 128 voraus.
@@ -65,7 +75,7 @@ docs/styleguide/              Markenleitfaden: README (Haltung, Sprache, Farbe, 
 | `.rr-pin.calm` (1.) = ClaimSection | Typo-Satz: Funken bauen den Text scroll-gesteuert, Blattgold → Ring wird gegossen |
 | `#sortiment` `.hs__track` `.hs__panel .txt` | horizontaler Scroll, 3 Stationen, Text wird vom Ring freigelegt |
 | `.metal [data-m]` | Materialwahl |
-| `.rr-pin.calm` (2.) = FamiliengoldSection | Kettenanhänger schwingt als Pendel herein |
+| `.rr-pin.calm` (2.) = UnikateSection | Kettenanhänger schwingt als Pendel herein |
 | `.top` (Header) | Höhe der Kopfzeile für das mobile Layout |
 | `#rr-canvas`, `.rr-drag` | 3D-Ebene, Hinweis „zum Drehen ziehen“ |
 
@@ -79,4 +89,4 @@ Reihenfolge der Sections nicht ändern, ohne `target()` / `pendTarget()` in `lib
 - **Logo:** als SVG (hell/dunkel) – aktuell Wortmarke in Instrument Serif.
 - **Scroll-Steuerung:** Die Choreografie berechnet den Scroll-Fortschritt selbst, der Text-Intro ist eine gescrubbte GSAP-Timeline. Umbau auf GSAP ScrollTrigger möglich.
 - **Fallback:** Ohne WebGL oder bei „Bewegung reduzieren“ statische Bilder je Station ergänzen.
-- Sections nach Familiengold (Garantien, Beratung, Produktraster für SEO) folgen.
+- Sections nach Unikate (Familiengold, Garantien, Beratung, Produktraster für SEO) folgen.

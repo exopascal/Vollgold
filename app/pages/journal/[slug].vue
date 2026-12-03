@@ -1,11 +1,11 @@
-<!-- Blog-Artikel – Aufbau und Rendering übernommen aus dem Vitesse-Webshop (pages/blog/[slug].vue),
+<!-- Journal-Artikel – Aufbau und Rendering übernommen aus dem Vitesse-Webshop (pages/blog/[slug].vue),
      Styling mit Tailwind; der Markdown-Text bekommt die Utility `artikel` (main.css). Neu zu bauen: Schema (nuxt-schema-org), interne Verlinkung (related), Seitenleisten-CTA. -->
 <script setup lang="ts">
 const route = useRoute()
 const slug = route.params.slug as string
 
-const { data: post } = await useAsyncData(`blog-${slug}`, () =>
-  queryCollection('blog').path(`/blog/${slug}`).first()
+const { data: post } = await useAsyncData(`journal-${slug}`, () =>
+  queryCollection('journal').path(`/journal/${slug}`).first()
 )
 
 if (!post.value) {
@@ -13,9 +13,9 @@ if (!post.value) {
 }
 
 // Übergangslösung bis zur internen Verlinkung: die neuesten Beiträge
-const { data: relatedPosts } = await useAsyncData(`blog-related-${slug}`, async () => {
-  const all = await queryCollection('blog').order('date', 'DESC').all()
-  return all.filter((entry) => entry.path !== `/blog/${slug}`).slice(0, 4)
+const { data: relatedPosts } = await useAsyncData(`journal-related-${slug}`, async () => {
+  const all = await queryCollection('journal').order('date', 'DESC').all()
+  return all.filter((entry) => entry.path !== `/journal/${slug}`).slice(0, 4)
 })
 
 const toDate = (value?: string | Date) => {
@@ -31,24 +31,17 @@ const publishedDateISO = computed(() => toDate(post.value?.date)?.toISOString())
 
 const tocLinks = computed(() => (post.value?.body?.toc?.links || []) as Array<{ id: string; text: string }>)
 
-useSeoMeta({
-  title: post.value.title,
-  description: post.value.description,
-  ogTitle: post.value.title,
-  ogDescription: post.value.description,
-  ogType: 'article',
-  ogImage: post.value.hero?.src
-})
+useSeiteSeo(post, { ogType: 'article' })
 </script>
 
 <template>
   <div class="rr-page">
     <AppHeader />
     <!-- pt: Platz für die fixierte Kopfzeile -->
-    <main id="inhalt" class="bg-paper-100 px-[max(5vw,1rem)] pt-[calc(var(--vg-space-xl)+4rem)] pb-vg-xl text-ink">
+    <main id="inhalt" tabindex="-1" class="bg-paper-100 px-[max(5vw,1rem)] pt-[calc(var(--vg-space-xl)+4rem)] pb-vg-xl text-ink">
       <article class="mx-auto max-w-[68.75rem]">
         <nav class="flex items-center gap-vg-xs text-small text-muted" aria-label="Brotkrumen">
-          <NuxtLink to="/blog" class="no-underline hover:text-mauve-700">Journal</NuxtLink>
+          <NuxtLink to="/journal" class="no-underline hover:text-mauve-700">Journal</NuxtLink>
           <span aria-hidden="true">›</span>
           <span class="truncate text-ink">{{ post?.title }}</span>
         </nav>

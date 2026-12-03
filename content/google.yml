@@ -1,0 +1,13 @@
+# Kennzahlen der Google-Profile – von Hand übernommen, später automatisch über die Google Business Profile API.
+stand: 2026-12-02
+standorte:
+  - id: burgdorf
+    name: Burgdorf
+    anzahl: 71
+    schnitt: 4.9
+    url: ''
+  - id: burgwedel
+    name: Burgwedel
+    anzahl: 71
+    schnitt: 4.9
+    url: ''

@@ -1,0 +1,6 @@
+# Cloudflare Pages: dauerhafte Weiterleitungen (301)
+# Blog heißt Journal
+/blog /journal 301
+/blog/* /journal/:splat 301
+# Alte Wix-Seite: Beiträge lagen unter /post/<slug>, die Slugs bleiben gleich
+/post/* /journal/:splat 301

@@ -6,8 +6,9 @@ import { EXRLoader } from 'three/examples/jsm/loaders/EXRLoader.js';
 /**
  * Ring-Reise – 3D-Choreografie der Startseite (Three.js + GSAP).
  * startRingReise(root) sucht alle Bühnen-Elemente innerhalb von `root` (siehe components/RingReise.client.vue, pages/index.vue)
- * und gibt eine Aufräumfunktion zurück (Renderer, Listener, Animation).
- * Optionen: hdri – Pfad zur Studio-Lichtumgebung (EXR).
+ * und gibt { destroy, lieblingsring } zurück (Aufräumen: Renderer, Listener, Animation).
+ * Optionen: hdri – Pfad zur Studio-Lichtumgebung (EXR) · lieblingsring – Form des Rings im zweiten Auftritt (composables/useLieblingsring.ts).
+ * Rückgabe: { destroy(), lieblingsring(id) } – lieblingsring() gießt den Ring im zweiten Auftritt in die neue Form um.
  */
 export function startRingReise(root, opts = {}) {
   const offs = [];
@@ -410,7 +411,7 @@ export function startRingReise(root, opts = {}) {
   pendG.add(pivot); pendG.position.y = -HANG; hangG.add(pendG); scene.add(hangG); hangG.visible = false;
   const pGold = new THREE.MeshStandardMaterial(GOLD); metalMats.push(pGold);
   // Schiebeanhänger: die Kette läuft hinter der Scheibe durch (Ösen links/rechts auf Höhe des oberen Drittels)
-  const CY = 0.13, EX = 0.5, LX = 0.22, BZ = -0.1;   // BZ: Tiefe der Kette hinter der Rückplatte (Rückseite bei -0.05, Glied ragt 0.034 vor)
+  const CY = 0.13, LX = 0.22, BZ = -0.1, SL = 0.6;   // SL: Steigung der Kettenstränge (seitlich pro Höhe) – größer = flacherer, offenerer Winkel   // BZ: Tiefe der Kette hinter der Rückplatte (Rückseite bei -0.05, Glied ragt 0.034 vor)
   pivot.rotation.set(0.1, -0.15, 0);
   const link = new THREE.TorusGeometry(0.026, 0.0075, 6, 14); link.scale(1.5, 1, 1);
   const chainCurves = [-1, 1].map(sd => new THREE.CatmullRomCurve3([0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3())));
@@ -418,9 +419,11 @@ export function startRingReise(root, opts = {}) {
   function shapeChain(spread, lean, bow) {
     chainCurves.forEach((c, ci) => { const sd = ci ? 1 : -1, k = spread * (1 + sd * lean), P = c.points;
       // Mitte, Öse und Rand drehen mit der Scheibe – sonst sticht die Kette beim Drehen vorn durch
-      P[0].set(0, CY, BZ); P[1].set(sd * LX, CY, BZ); P[2].set(sd * EX, CY + 0.02, BZ - 0.03);   // Rand etwas tiefer: Reserve, bevor der Strang nach vorn zieht
+      // Hinter der Öse steigt der Strang sofort schräg an (keine waagrechte Schulter) und läuft als gerade Diagonale nach oben → V statt Bogen
+      P[0].set(0, CY, BZ); P[1].set(sd * LX, CY, BZ); P[2].set(sd * (LX + SL * 0.22), CY + 0.22, BZ - 0.02);
       for (let i = 0; i < 3; i++) P[i].applyEuler(pivot.rotation);
-      P[3].set(sd * 0.85 * k + bow * 0.6, CY + 0.35, -0.12); P[4].set(sd * 1.25 * (0.5 + 0.5 * k) + bow, 2.2, -0.25 - sd * lean * 0.25); P[5].set(sd * 1.45, 5, -0.4);
+      const x0 = LX + SL * 0.22;   // Austritt am Scheibenrand; ab hier dieselbe Steigung SL
+      P[3].set(sd * (x0 + SL * 0.6 * k) + bow * 0.6, CY + 0.82, -0.14); P[4].set(sd * (x0 + SL * 2 * (0.5 + 0.5 * k)) + bow, CY + 2.22, -0.25 - sd * lean * 0.25); P[5].set(sd * (x0 + SL * 4.4), 5, -0.4);
       c.updateArcLengths(); });
   }
   shapeChain(1, 0, 0);
@@ -477,12 +480,15 @@ export function startRingReise(root, opts = {}) {
     const loop = (x) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 20), pGold); m.rotation.y = Math.PI / 2; m.position.set(x, CY, BZ); return m; };
     pivot.add(back, disc, cres, sts, seats, prongs, loop(-LX), loop(LX));
   }
-  let swing = 0, swingV = 0, spr = 1, sprV = 0, lean = 0, bow = 0;
+  let swing = 0, swingV = 0, dropped = false, SW0 = 0.75, spr = 1, sprV = 0, lean = 0, bow = 0;
 
   let formA = 0;
   function setShapes(o) {
     // pair: Partnerring wird gegossen · p01: Paar → Verlobungsring · p12: Verlobungsring → Memoire · s2/sB/sC: Steine werden gefasst
     const glow = reduce ? 0 : 1, live = p => p > 0.001 && p < 0.999, hide = p => p > 0.001 ? p * 1.2 : -1, show = (p, lag) => p >= 0.999 ? 2 : p * 1.2 - lag;
+    if (o.zw) { setShapesZwei(o, glow, live, hide, show); return; }
+    if (o.form >= 0.999) FA.U.uReveal.value = 2;   // zweiter Auftritt kann FA verborgen haben (unter 1 setzt setForm den Guss)
+    FC.U.uHide.value = -1; F2.g.scale.setScalar(1);
     FA.U.uHide.value = hide(o.p01); FA.U.uGlow.value = (o.form < 0.999 || live(o.p01)) ? glow : 0; FA.g.visible = o.p01 < 0.999;
     F2.U.uReveal.value = show(o.pair, 0.02); F2.U.uHide.value = hide(o.p01); F2.U.uGlow.value = (live(o.pair) || live(o.p01)) ? glow : 0; F2.g.visible = o.pair > 0.001 && o.p01 < 0.999;
     FB.U.uReveal.value = show(o.p01, 0.04); FB.U.uHide.value = hide(o.p12); FB.U.uGlow.value = (live(o.p01) || live(o.p12)) ? glow : 0; FB.g.visible = o.p01 > 0.001 && o.p12 < 0.999;
@@ -491,6 +497,26 @@ export function startRingReise(root, opts = {}) {
     if (F2.g.visible) { P2.forEach((b, k) => { const t = ease(clamp((o.s2 * 1.3 - k / NS2) / 0.3)); st2.setMatrixAt(k, put(b, RAD2, S2 * t, 0, (1 - t) * 0.9, 0)); }); st2.instanceMatrix.needsUpdate = true; }
     HB.forEach((h, i) => { const t = ease(clamp(o.sB * 1.25 - i * 0.15)); h.st.scale.setScalar(Math.max(h.SB * t, 1e-4)); h.st.position.y = h.HG + (1 - clamp(o.sB * 1.6 - i * 0.2)) * 0.5; });
     stC.forEach((s, k) => { const t = ease(clamp((o.sC * 1.4 - k / stC.length) / 0.4)); s.st.scale.setScalar(Math.max(s.sc * t, 1e-4)); s.st.position.y = 0.05 + (1 - t) * 0.2; });
+    dirty = true;
+  }
+  /* Zweiter Auftritt: genau eine Form (Lieblingsring) – beim Wechsel gießt sich die alte (zv) entlang des Umfangs in die neue (zn) um, zt = Fortschritt.
+     Alle Formen sitzen dann auf derselben Mitte (uB ohne Versatz, siehe frame); der Partnerring ist schmaler und wird auf Eheringgröße gebracht. */
+  const ZFORM = [FA, F2, FK, FB, FC];   // Reihenfolge = LIEBLINGSRINGE: ehering · steine · verlobung · kordel · memoire
+  function setShapesZwei(o, glow, live, hide, show) {
+    const t = o.zt, von = o.zv, nach = o.zn;
+    ZFORM.forEach((F, i) => {
+      const isN = i === nach, isV = i === von && von !== nach;
+      F.g.visible = isN ? t > 0.001 : isV && t < 0.999;
+      F.U.uReveal.value = isN ? show(t, 0.04) : 2;
+      F.U.uHide.value = isV ? hide(t) : -1;
+      F.U.uGlow.value = (isN || isV) && live(t) ? glow : 0;
+    });
+    F2.g.scale.setScalar(1.08);
+    // Steine: in der alten Form gefasst, in der neuen setzen sie sich nach dem Guss
+    const st = i => i === nach ? seg(t, 0.55, 1) : 1;
+    if (F2.g.visible) { const s2 = st(1); P2.forEach((b, k) => { const v = ease(clamp((s2 * 1.3 - k / NS2) / 0.3)); st2.setMatrixAt(k, put(b, RAD2, S2 * v, 0, (1 - v) * 0.9, 0)); }); st2.instanceMatrix.needsUpdate = true; }
+    [[HB[0], st(3)], [HB[1], st(2)]].forEach(([h, v]) => { const k = ease(clamp(v * 1.25)); h.st.scale.setScalar(Math.max(h.SB * k, 1e-4)); h.st.position.y = h.HG + (1 - clamp(v * 1.6)) * 0.5; });
+    { const sC = st(4); stC.forEach((s, k) => { const v = ease(clamp((sC * 1.4 - k / stC.length) / 0.4)); s.st.scale.setScalar(Math.max(s.sc * v, 1e-4)); s.st.position.y = 0.05 + (1 - v) * 0.2; }); }
     dirty = true;
   }
 
@@ -513,18 +539,20 @@ export function startRingReise(root, opts = {}) {
     G = { hs: m(hsEl), calm: calmPins.map(m) }; G.claim = G.calm[0];
   }
 
-  function pendTarget() {                                  // Anhänger in „Familiengold“: rein von rechts, bleibt, zieht nach oben weg
+  function pendTarget(ringOut) {                                  // Anhänger in „Unikate“: rein von rechts, hängt mittig im freien Bereich (mobil: Bildschirmmitte), zieht nach oben weg
     const fam = G.calm[1]; if (!fam) return null;
-    const y = scrollPos(), vh = viewH(), len = Math.max(1, fam.end - fam.top), wide = !narrow();
-    const inn = ease(seg(y, fam.top - vh * 0.35, fam.top + len * 0.35)), out = ease(seg(y, fam.end - len * 0.05, fam.end + vh * 0.7));
-    if (inn <= 0 || out >= 1) return null;
-    return { x: wide ? LAY.left + 0.75 : 0, y: (wide ? 0.25 : 1.35) + out * 4.5, ang: (1 - inn) * 0.75 };   // ang: Auslenkung nach rechts, schwingt beim Hereinscrollen ein
+    const y = scrollPos(), vh = viewH(), wide = !narrow();
+    if (y < fam.top - vh || y > fam.top + vh * 1.6) return null;   // wartet ab Ende Sortiment rechts außerhalb des Bildes
+    // Kein Pin: ab „Section füllt das Bild“ läuft der Anhänger 1:1 mit dem Inhalt nach oben (Pixel → Welteinheiten, ohne Glättung) wie normal gescrollter Inhalt
+    const px = 2 * cam.position.z * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / Math.max(1, stageH()), out = Math.max(0, y - fam.top) * px;
+    // go: sobald der Memoire-Ring rechts aus dem Bild gerollt ist (spätestens, wenn die Section fast ganz im Bild steht), „erwischt“ die Schwerkraft den Anhänger; ab da läuft der Schwung frei, Scrollen bremst ihn nicht mehr
+    return { x: wide ? (LAY.pend ?? LAY.left + 1.5) : 0, y: (wide ? 0.25 : 1.35) + out, go: ringOut || y >= fam.top - vh * 0.12, follow: out > 0 };
   }
   const EXIT1 = 2.5;
   function target() {
     const y = scrollPos(), wide = !narrow();
     const stX = wide ? LAY.left + 0.86 : 0, PX = wide ? 0.16 : 0.56, PS = PX * (wide ? 1.75 : 1.5), baseY = wide ? 0 : (LAY.y ?? 0.9), offX = -(wide ? 9 : 5);
-    const o = { x: offX, y: baseY, yaw: 0, tilt: 0, spin: 0, rest: 0, form: 1, amb: 1, pair: 0, p01: 0, p12: 0, s2: 0, sB: 0, sC: 0, track: 0, station: -1, exit: 0 };
+    const o = { x: offX, y: baseY, yaw: 0, tilt: 0, spin: 0, rest: 0, sc: 1, zwei: false, form: 1, amb: 1, pair: 0, p01: 0, p12: 0, s2: 0, sB: 0, sC: 0, zw: 0, zv: 0, zn: 0, zt: 1, track: 0, station: -1, exit: 0 };
     const { hs } = G, vh = viewH();
     const cl = G.claim, formY = wide ? -0.15 : 0.55;
     if (y <= cl.end) {                                     // 0 · Typo-Satz: Splitter → Ring entsteht in der Mitte
@@ -535,7 +563,7 @@ export function startRingReise(root, opts = {}) {
     }
     if (y < hs.top) {                                      // 1 · fertiger Ring dreht sich frontal und rollt ins Sortiment
       const k = clamp((y - cl.end) / Math.max(1, hs.top - cl.end)), e = ease(k);
-      Object.assign(o, { x: wide ? lerp(0, stX - PX, e) : 0, y: lerp(formY, baseY, e), yaw: lerp(YAW, 0, ease(clamp(k * 2.5))), spin: -TURN * e, rest: 1, form: 1, pair: seg(k, 0.12, 0.95) });   // beim Rollen entsteht der Partnerring
+      Object.assign(o, { x: 0, y: lerp(formY, baseY, e), yaw: lerp(YAW, 0, ease(clamp(k * 2.5))), spin: -TURN * e, rest: 1, form: 1, pair: seg(k, 0.12, 0.95) });   // beim Rollen entsteht der Partnerring
       return o;
     }
     if (y <= hs.end) {                                     // 3 · Sortiment, horizontal: 3 Stationen
@@ -544,27 +572,208 @@ export function startRingReise(root, opts = {}) {
       o.station = s; o.x = stX; o.rest = 1; o.pair = 1;
       let rolled = 1 + s, roll = 0, turn = 0, prog = 0;
       // Verwandlung beim Rollen (Form) und direkt nach dem Ankommen (Steine), danach steht der fertige Ring, während man liest
-      if (s === 0) { turn = seg(q, 0, 0.1) - seg(q, 0.9, 1); o.s2 = seg(q, 0.06, 0.45); o.x = stX - PX; }
+      if (s === 0) { turn = seg(q, 0, 0.1) - seg(q, 0.9, 1); o.s2 = seg(q, 0.06, 0.45); }
       else {
         roll = ease(seg(q, 0, 0.22)); rolled = s + roll;
         turn = seg(q, 0.22, 0.3) - (s < 2 ? seg(q, 0.9, 1) : 0); prog = seg(q, 0.25, 0.55);
       }
-      if (s === 1) { o.p01 = roll; o.s2 = 1 - seg(q, 0, 0.05); o.sB = prog; o.x = stX - lerp(PX, PS, roll); }   // zwei Solitäre nebeneinander: Paar bleibt links versetzt (PS; mobil: links und rechts gleich viel Rand)   // Paar → gekordelter Verlobungsring
-      if (s === 2) { o.p01 = 1; o.p12 = roll; o.sB = 1 - seg(q, 0, 0.05); o.sC = prog; o.x = stX - PS * (1 - roll); }                    // → Memoire mit Farbsteinen
+      if (s === 1) { o.p01 = roll; o.s2 = 1 - seg(q, 0, 0.05); o.sB = prog; }   // zwei Solitäre nebeneinander: Paar bleibt links versetzt (PS; mobil: links und rechts gleich viel Rand)   // Paar → gekordelter Verlobungsring
+      if (s === 2) { o.p01 = 1; o.p12 = roll; o.sB = 1 - seg(q, 0, 0.05); o.sC = prog; }                    // → Memoire mit Farbsteinen
       o.track = s === 0 ? 0 : (s - 1) + roll;
       o.spin = -TURN * rolled;                             // rollt nach rechts: eine Umdrehung je Station
       const pose = ease(clamp(turn)); o.yaw = lerp(0, YAW, pose);
-      if (!wide) o.x = -[PX, PS, 0][s] * pose;             // mobil: rollt genau mittig, der Versatz des Paares kommt erst mit der Drehung in die Produktpose
+      o.x = [stX - PX, stX - PS, stX][s] * pose;           // rollt genau mittig (Desktop wie mobil), an seinen Platz gleitet der Ring erst mit der Drehung in die Produktpose
       if (s === 2) {                                       // Ende der letzten Station: Unikat dreht sich frontal und rollt schon nach rechts los
         const ex = ease(seg(q, 0.8, 1)); o.exit = seg(q, 0.8, 1);
         o.x += ex * EXIT1; o.spin -= ex * EXIT1 / OUT; o.yaw *= 1 - ease(seg(q, 0.8, 0.9));
       }
       return o;
     }
+    // 5 · zweiter Auftritt (Statement → Wir → Wissen), sobald der Ring unter dem Statement wartet
+    const z2 = zwei(y, o); if (z2) return z2;
     // 4 · Ende: Ring rollt aus dem Bild nach rechts
     const k = clamp((y - hs.end) / viewH()), e = ease(k);
     Object.assign(o, { exit: 1, x: stX + EXIT1 + e * 6.5, yaw: 0, spin: -TURN * 3 - (EXIT1 + e * 6.5) / OUT, rest: 1 - k, pair: 1, p01: 1, p12: 1, sC: 1, track: 2, station: 2 });
     return o;
+  }
+
+  /* ---------- 5 · Zweiter Auftritt (ohne Pin) ----------
+     Der einzelne Ehering kommt rechts unter dem Statement hervor, wandert neben „Zwei mit Herz & Haltung“, hinter Sarah & Sascha durch
+     (die Personen liegen über dem Canvas, die quarzgraue Fläche darunter) auf ihre linke Seite, wird klein und rollt auf der Linie unter
+     den Kennzahlen – dabei legt er sie frei. Dann fällt er mittig zwischen den Stimmen hindurch und umschließt groß den Kopf von
+     „Gut zu wissen“. Dort bleibt er (scrollt mit der Seite). Er hat die Form des Lieblingsrings; der Schalter im Wissen-Kopf (oder das Icon
+     in der Kopfzeile) wählt einen anderen, dann gießt er sich um (lieblingsring() unten, Vue ruft es auf).
+     Wegpunkte = Punkte auf der Seite (live aus dem Layout gemessen) + Bildschirmhöhe f, auf der der Ring sie erreicht → Scrollposition.
+     Zwischen zwei Wegpunkten gleitet der Ring über die Seite; er hängt am Inhalt, nicht am Bildschirm. Desktop ab lg (zweispaltig),
+     darunter pendelt er nur hin und her. Bei „Bewegung reduzieren“ steht er ohne Weg direkt im Wissen-Kopf. */
+  const Z = {
+    stmt: root.querySelector('[data-rr="statement"]'), kopf: root.querySelector('[data-rr="kopf"]'), bild: root.querySelector('[data-rr="bild"]'),
+    fakten: root.querySelector('[data-rr="fakten"]'), stimmen: root.querySelector('[data-rr="stimmen"]'), ziel: root.querySelector('[data-rr="ziel"]')
+  };
+  // Freilegen: Textspalte von „Zwei mit Herz & Haltung“ (h: Eyebrow, Headline, Absätze) und Kennzahlen (f) erscheinen erst, wo der Ring über sie gefahren ist
+  const FREI = { h: [...root.querySelectorAll('[data-rr="text"]')], f: Z.fakten ? [...Z.fakten.querySelectorAll('[data-rr-frei]')] : [] };
+  const modellEl = root.querySelector('.modell');
+  const zielTxt = Z.ziel ? [...Z.ziel.children].filter(el => el !== modellEl) : [];
+  const Z_HEAD = 0.62;          // Krappenfassung des Verlobungsrings ragt so weit über die Schiene hinaus (Welt, Maßstab 1)
+  const Z_IN = 0.94;            // engste Innenweite aller drei Modelle (Welt, Maßstab 1)
+  const Z_TOP = Math.PI / 2 - TH_B;   // Drehung, bei der Fassung bzw. Farbsteine oben sitzen (über dem Text, nicht davor)
+  const ZI = ['ehering', 'steine', 'verlobung', 'kordel', 'memoire'];   // wie LIEBLINGSRINGE (useLieblingsring.ts)
+  const ZF = { von: Math.max(0, ZI.indexOf(opts.lieblingsring)), nach: 0, t: 1 }; ZF.nach = ZF.von; let modTw = null;   // von → nach, t: Umgießen
+  const ZS = { frei: { h: null, f: null }, ziel: false, bild: null, vorText: false };   // bild: Deckkraft des Freistellers (null = normal)   // frei je Gruppe: -1e5 verborgen · { y } / { x } Bildschirmkante des Freilegens · null alles sichtbar
+  let zLay = null;
+  const FALL = { t0: null, p: 0 }, FALL_MS = 1300;   // Fall des Rings in die Textspalte (zeitgesteuert)
+  const _zw = new THREE.Vector3();
+  const ppu = () => host.clientHeight / (2 * cam.position.z * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));   // Pixel je Welteinheit (Ebene z = 0)
+  const remPx = () => LAY.rem || parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  function tightRect() {                                    // Umriss des Texts im Wissen-Kopf (Zeilen, nicht Blockbreite) + Modell-Schalter
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const rg = document.createRange();
+    const grow = r => { if (!r.width) return; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); };
+    zielTxt.forEach(el => { rg.selectNodeContents(el); grow(rg.getBoundingClientRect()); });
+    if (modellEl) grow(modellEl.getBoundingClientRect());
+    return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 };
+  }
+  /* Platz für den Ring im Wissen-Kopf: Er umschließt den Text, wenn er ins Fenster passt (sonst sitzt er klein über der Eyebrow).
+     Reicht der Abstand zu den Stimmen darüber bzw. den Karten darunter nicht, bekommt der Kopf Innenabstand (--ring-pt, --ring-pb). */
+  function zweiLayout() {
+    if (!Z.ziel) return;
+    const rem = remPx(), u = ppu(), cs = getComputedStyle(Z.ziel), pt0 = parseFloat(cs.paddingTop) || 0, pb0 = parseFloat(cs.paddingBottom) || 0;
+    const t = tightRect(); if (!isFinite(t.x0)) return;
+    const rIn = Math.hypot(t.hw, t.hh) + 1.25 * rem, sc = rIn / (Z_IN * u), outR = OUT * sc * u, headR = (OUT + Z_HEAD) * sc * u;
+    const enclose = 2 * outR + 2 * rem <= host.clientWidth;
+    const sec = Z.ziel.closest('section'), prev = sec && sec.previousElementSibling, next = Z.ziel.nextElementSibling;
+    const prevB = prev ? prev.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(prev).paddingBottom) || 0) : -Infinity;
+    const gapA = (t.y0 - pt0) - prevB, gapB = next ? (next.getBoundingClientRect().top - pb0) - t.y1 : Infinity;
+    const rM = 2.6 * rem;                                   // kleiner Ring (mobil, unterwegs)
+    const rEnd = Math.min(OUT * u, host.clientWidth * 0.42);   // mobil am Ziel: so groß wie am Anfang (Maßstab 1), höchstens 84 % der Breite
+    const needA = enclose ? headR - t.hh + 1.5 * rem : 1 * rem + rEnd * (2 + Z_HEAD / OUT) + 1.5 * rem, needB = enclose ? outR - t.hh + 1.5 * rem : 0;
+    const pt = Math.round(Math.max(0, needA - gapA)), pb = Math.round(Math.max(0, needB - gapB));
+    if (Z.ziel._pt !== pt) { Z.ziel._pt = pt; pt ? Z.ziel.style.setProperty('--ring-pt', pt + 'px') : Z.ziel.style.removeProperty('--ring-pt'); }
+    if (Z.ziel._pb !== pb) { Z.ziel._pb = pb; pb ? Z.ziel.style.setProperty('--ring-pb', pb + 'px') : Z.ziel.style.removeProperty('--ring-pb'); }
+    zLay = { enclose, sc, rM, rEnd };
+  }
+  function zwei(y, o) {
+    const wide0 = host.clientWidth >= 64 * remPx();
+    for (const g in FREI) ZS.frei[g] = FREI[g].length && !reduce ? -1e5 : null;
+    ZS.ziel = false; ZS.bild = reduce ? null : 0; ZS.vorText = false;
+    if (!Z.stmt || !Z.ziel || !zLay) return null;
+    const vh = viewH(), top0 = scEl ? scEl.getBoundingClientRect().top : 0, sr = Z.stmt.getBoundingClientRect();
+    if (sr.bottom - top0 > vh * 2.5) return null;            // Statement noch weit unten
+    const W = host.clientWidth, rem = remPx(), u = ppu(), doc = py => py - top0 + y, K = [];
+    let yawOff = 0;                                           // volle Drehungen, die der Ring schon gemacht hat (sonst dreht er sie zurück)
+    const add = (x, py, f, r, yaw, ex) => K.push({ x, y: doc(py), f, r, yaw: yaw + yawOff, ...ex });
+    const t = tightRect(), rFin = zLay.enclose ? OUT * zLay.sc * u : zLay.rEnd;
+    const wide = wide0 && Z.kopf && Z.bild && Z.fakten;
+    const rBig = zLay.enclose ? OUT * zLay.sc * u : W * 0.44;   // hinter Sarah & Sascha so groß wie im Wissen-Kopf
+    /* Textspalte „Zwei mit Herz & Haltung“: Der Ring kommt links bündig mit dem Text unter dem Statement hervor und fährt an der linken Kante
+       hinunter bis in die letzte Zeile, dreht sich dabei; der Text erscheint hinter ihm (von oben). Danach geht er schräg direkt hinter Sarah & Sascha. */
+    function textWeg(rMax, k, frueh = false) {
+      const rg = document.createRange(), box = el => (rg.selectNodeContents(el), rg.getBoundingClientRect());
+      const ht = box(Z.kopf), boxes = FREI.h.map(box), tR = Math.max(ht.right, ...boxes.map(r => r.right)), tT = Math.min(...boxes.map(r => r.top));
+      const lastEl = FREI.h[FREI.h.length - 1].lastElementChild || FREI.h[FREI.h.length - 1], lb = box(lastEl);
+      const rH = Math.min(rMax, ht.height * k), hx = ht.left + rH;                                        // linksbündig mit dem Text
+      const ly = lb.bottom + rem * 0.75 + rH;                                                             // landet unter der letzten Zeile („tun.“), verdeckt nichts
+      // Fall (zeitgesteuert, nicht am Scroll): sobald die letzte Zeile („tun.“) im Bild ist (spätestens wenn der Textanfang bei 20 % steht),
+      // fällt der Ring von der Statement-Kante herunter – die Landung ist also immer zu sehen
+      // Mobil (frueh): Der Text ist einspaltig und lang – dort fällt der Ring spätestens, wenn die Statement-Unterkante bei 65 % der Höhe steht
+      const sT = Math.min(doc(ly) - vh * 0.9, doc(tT) - vh * 0.2, frueh ? doc(sr.bottom) - vh * 0.65 : Infinity);
+      add(hx, sr.bottom - rH - rem, 0, rH, 0, { spin: 0, sFix: sT });                                     // wartet links im Statement (verdeckt)
+      const secT = doc(Z.kopf.closest('section').getBoundingClientRect().top);                           // Section oben am Bildschirmrand
+      add(hx, ly, 0, rH, -TAU, { fall: true, dSpin: -2.5, bild0: true, sFix: Math.max(sT + vh * 0.05, secT) });   // fällt, dreht sich, landet unter der letzten Zeile – bleibt dort, bis die Section oben ankommt
+      yawOff = -TAU;
+    }
+    if (!reduce) {
+      if (wide) {
+        const b = Z.bild.getBoundingClientRect(), h = Z.kopf.getBoundingClientRect(), fk = Z.fakten.getBoundingClientRect();
+        const lineY = Z.fakten.firstElementChild.getBoundingClientRect().bottom - 0.5;   // Linie unter den Kennzahlen = Boden
+        const r1 = Math.min(9 * rem, b.width * 0.24), rS = 2.25 * rem, bx = b.left + b.width / 2;
+        textWeg(6 * rem, 0.42);
+        add(bx, b.top + b.height * 0.5, 1, rBig, -Math.PI, { dSpin: -0.8, bild1: true, tempo: 0.3 });   // schräg direkt hinter die beiden (zügig): sehr groß, sie blenden dabei auf
+        add(bx, b.top + b.height * 0.5, 1, rBig, -TAU, { dSpin: -0.6, gap: vh * 0.2 });        // dreht sich groß hinter ihnen
+        add(b.left, b.top + b.height * 0.74, 1, r1 * 0.45, -TAU, { dSpin: 1, tempo: 0.3 });    // links neben den beiden (zügig)
+        add(fk.left, lineY - rS, 1, rS, -TAU, { dSpin: 0.8, roll0: 'f', tempo: 0.3 });         // Anfang der Linie (zügig)
+        add(fk.right, lineY - rS, 1, rS, -TAU, { lin: true, roll: 'f', tempo: 0.6 });         // rollt nach rechts, Kennzahlen erscheinen
+        if (Z.stimmen) { const v = Z.stimmen.getBoundingClientRect(), vx = v.left + v.width / 2;
+          add(vx, v.top - rS * 1.5, 0.3, rS, -TAU, { dSpin: -1 });                           // über der Mitte zwischen den Stimmen
+          add(vx, v.bottom + rS, 0.6, rS, -Math.PI, { dSpin: -2 }); }                        // fällt senkrecht hindurch, dreht sich dabei
+      } else {
+        // Mobil/Tablet (einspaltig): gleiche Idee – Text freilegen, hinter den beiden durch, auf den Linien rollen
+        const rM = zLay.rM, rS = 1.5 * rem, rg = document.createRange();
+        if (Z.kopf && FREI.h.length) textWeg(rM, 0.45, true);
+        else add(W / 2, sr.bottom - rM - rem, 0.62, rM, 0, { spin: 0 });
+        if (Z.bild) { const b = Z.bild.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height * 0.42;
+          add(bx, by, 1, rBig, -Math.PI, { dSpin: -0.8, bild1: true, tempo: 0.3 });         // schräg direkt mittig hinter die beiden (zügig): sehr groß, sie blenden dabei auf
+          add(bx, by, 1, rBig, -TAU, { dSpin: -0.6, gap: vh * 0.2 }); }                     // dreht sich groß hinter ihnen
+        if (Z.fakten) { const fk = Z.fakten.getBoundingClientRect(), lineY = Z.fakten.firstElementChild.getBoundingClientRect().bottom - 0.5;
+          add(fk.left, lineY - rS, 1, rS, -TAU, { dSpin: 1, roll0: 'f', tempo: 0.3 });      // Anfang der Linie unter den Kennzahlen (zügig)
+          add(fk.right, lineY - rS, 1, rS, -TAU, { lin: true, roll: 'f', tempo: 0.6 }); }   // rollt nach rechts, Kennzahlen erscheinen
+        const sti = Z.stimmen ? [...Z.stimmen.children] : [];
+        if (sti.length > 1) { const t2 = sti[1].getBoundingClientRect(), sepY = t2.top + 0.5;   // Trenner = Linie über dem zweiten Statement
+          add(t2.left, sepY - rS, 0.6, rS, -TAU, { dSpin: 1 });
+          add(t2.right, sepY - rS, 0.4, rS, -TAU, { lin: true, roll: 's' }); }              // rollt auf dem Trenner zwischen Sarah und Sascha durch
+        else if (sti.length) { const v = Z.stimmen.getBoundingClientRect(); add(W / 2, v.top + v.height / 2, 0.5, rS, -TAU, { dSpin: -1 }); }
+      }
+    }
+    // Ziel: groß um den Kopf (Fassung oben) – oder klein über der Eyebrow
+    // spätestens fertig, wenn die Namen unter den Statements („Sarah/Sascha Vollgold“) oben am Bildschirmrand sind
+    const caps = Z.stimmen ? [...Z.stimmen.querySelectorAll('figcaption')] : [], sMax = caps.length ? doc(Math.max(...caps.map(c => c.getBoundingClientRect().top))) : undefined;
+    if (zLay.enclose) add(t.cx, t.cy, 0.5, rFin, 0, { fin: true, sMax });
+    else add(W / 2, t.y0 - rem - rFin, 0.42, rFin, 0, { fin: true, sMax });
+    // Scrollposition je Wegpunkt; Drehung: Rollen exakt aus der Strecke (Abrollen ohne Rutschen), am Ende Fassung nach oben
+    K.forEach((k, i) => {
+      // nie springen: jede Strecke bekommt Scrollweg im Verhältnis zu ihrer Länge (im Mittel höchstens ~1,8 px Weg je px Scrollen; feste Zeitpunkte sFix ausgenommen), mindestens 10 % Bildschirmhöhe
+      k.s = k.sFix ?? k.y - k.f * vh;
+      if (i) { const p = K[i - 1], d = Math.hypot(k.x - p.x, k.y - p.y) + Math.abs(k.r - p.r); k.s = Math.max(k.s, p.s + (k.sFix !== undefined ? 1 : k.gap ?? Math.max(vh * 0.08, d * 0.55 * (k.tempo || 1)))); }
+      if (!i) { k.spin = k.spin || 0; return; }
+      const p = K[i - 1];
+      if (k.roll) k.spin = p.spin - (k.x - p.x) / k.r;
+      else if (k.dSpin) k.spin = p.spin + k.dSpin;
+      else if (k.fin) k.spin = Z_TOP + Math.floor((p.spin - Math.PI - Z_TOP) / TAU) * TAU;
+    });
+    // Obergrenzen (sMax): Ziel früher erreichen – die Strecken davor werden rückwärts gestaucht (bleiben stetig, nur zügiger), feste Punkte (sFix) bleiben
+    for (let i = K.length - 1; i > 0; i--) {
+      const k = K[i]; if (k.sMax !== undefined && k.s > k.sMax) k.s = Math.max(k.sMax, K[i - 1].s + 1);
+      if (i < K.length - 1 && k.sFix === undefined) k.s = Math.min(k.s, K[i + 1].s - vh * 0.04);
+    }
+    for (let i = 1; i < K.length; i++) K[i].s = Math.max(K[i].s, K[i - 1].s + 1);   // nie rückwärts
+    const last = K[K.length - 1], kf = K.find(q => q.fall);
+    if (import.meta.env && import.meta.env.DEV) window.__rrK = K;
+    // Fall: startet einmal, sobald die Scrollposition erreicht ist, und läuft dann von selbst (FALL_MS); erst weit oberhalb wieder zurückgesetzt
+    if (kf) { const now = performance.now();
+      if (FALL.t0 === null && y >= K[0].s) FALL.t0 = y > kf.s + vh * 0.5 ? now - FALL_MS : now;   // schon weit darüber hinaus (Sprung per Link) → gilt als gelandet
+      else if (FALL.t0 !== null && y < K[0].s - vh * 0.8) FALL.t0 = null;
+      FALL.p = FALL.t0 === null ? 0 : clamp((now - FALL.t0) / FALL_MS); } else FALL.p = 1;
+    if (reduce ? y < last.s - vh * 0.6 : y < K[0].s && !(kf && FALL.t0 !== null)) return null;
+    const yE = kf && FALL.p < 1 ? Math.min(y, kf.s - 0.5) : y;   // solange er fällt, wartet der restliche Weg
+    let a = last, b = last, k = 0;
+    for (let i = 0; i < K.length - 1; i++) if (yE < K[i + 1].s) { a = K[i]; b = K[i + 1]; k = clamp((yE - a.s) / (b.s - a.s)); break; }
+    if (b.fall) k = FALL.p;
+    const e = b.fall ? k * k : b.lin ? k : k * k * (3 - 2 * k);   // Fall: Schwerkraft (immer schneller) · sonst weiche S-Kurve, kein Ruck beim Scrollen
+    const px = lerp(a.x, b.x, e), r = lerp(a.r, b.r, e);
+    let py = lerp(a.y, b.y, e) - y + top0;
+    if (!wide0 && !reduce) py = Math.min(py, top0 + vh - r - 0.75 * rem);   // mobil: nie unten aus dem Bild – wartet am unteren Rand, bis sein Ziel hochkommt
+    toWorld(px, py, _zw);
+    // Kennzahlen: vor dem Rollen verborgen, beim Rollen bis zur Ringmitte sichtbar, danach ganz
+    // Freilegen: vor dem Ring verborgen · v0→roll0: von oben bis zur Ringmitte zart ({ y }) · roll0→roll: von links bis zur Ringmitte voll ({ x }) · danach ganz
+    for (const g in FREI) if (ZS.frei[g] !== null) {
+      const v0 = K.find(q => q.v0 === g), v1 = K.find(q => q.v1 === g), r0 = K.find(q => q.roll0 === g), r1 = K.find(q => q.roll === g);
+      if (g === 'h' && kf) ZS.frei[g] = FALL.t0 === null ? -1e5 : FALL.p < 1 ? { y: py + r } : null;   // Fall: Text erscheint bis zur Unterkante des Rings
+      else if (v0 && v1) ZS.frei[g] = y < v0.s ? -1e5 : y < v1.s ? { y: py } : null;     // von oben bis zur Ringmitte
+      else ZS.frei[g] = !r0 || y < r0.s ? -1e5 : y >= r1.s ? null : { x: r0.fx !== undefined ? lerp(r0.fx, r1.fx, (y - r0.s) / (r1.s - r0.s)) : px };   // von links bis zur Ringmitte
+    }
+    { const b0 = K.find(q => q.bild0), b1 = K.find(q => q.bild1);   // Sarah & Sascha: erscheinen, während der Ring hinter ihnen ankommt
+      ZS.bild = reduce || !b0 || !b1 ? null : yE >= b1.s ? null : clamp((yE - b0.s) / (b1.s - b0.s));
+      ZS.vorText = !reduce && !!b1 && yE < b1.s; }                // bis der Ring hinter Sarah & Sascha ist, liegt er vor der Textspalte (geschlossen golden, Text bleibt lesbar)
+    ZS.ziel = y >= last.s - vh * 0.2;                        // Schalter erscheint, kurz bevor der Ring ganz angekommen ist
+    return Object.assign(o, { zwei: true, x: _zw.x, y: _zw.y, sc: r / (OUT * u), yaw: lerp(a.yaw, b.yaw, e), tilt: 0, spin: lerp(a.spin, b.spin, e), rest: 0,
+      form: 1, pair: 0, s2: 0, p01: 0, p12: 0, sB: 0, sC: 0, zw: 1, zv: ZF.von, zn: ZF.nach, zt: ZF.t, track: 2, station: -1, exit: 0 });
+  }
+  function lieblingsring(id) {
+    const to = ZI.indexOf(id); if (to < 0 || (to === ZF.nach && ZF.t >= 1)) return;
+    if (modTw) modTw.kill();
+    ZF.von = ZF.nach; ZF.nach = to; ZF.t = 0;
+    // Nicht im Bild oder „Bewegung reduzieren“: gleich in der neuen Form
+    if (reduce || !lastTg || !lastTg.zwei) { ZF.von = to; ZF.t = 1; dirty = true; return; }
+    modTw = gsap.to(ZF, { t: 1, duration: 1.5, ease: 'power1.inOut', onUpdate: () => { dirty = true; }, onComplete: () => { ZF.von = ZF.nach; } });
   }
 
   function buildAll() { writers.forEach(buildWriter); }
@@ -597,8 +806,17 @@ export function startRingReise(root, opts = {}) {
       } else if (nd.nodeName === 'EM') splitPix(nd, sets);   // Betonung: gleiche Buchstaben-Animation, bleibt gold + kursiv (CSS)
     });
   }
+  /* Screenreader: zerlegte Buchstaben-Spans werden je nach Reader einzeln vorgelesen („W a s …“). Darum liest er eine unzerlegte
+     Textkopie (sr-only), die animierte Fassung ist aria-hidden. */
+  function srCopy(el) {
+    const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = el.textContent.replace(/\s+/g, ' ').trim();
+    const vis = document.createElement('span'); vis.setAttribute('aria-hidden', 'true');
+    while (el.firstChild) vis.appendChild(el.firstChild);
+    el.append(sr, vis); return vis;
+  }
+  const claimLinks = calmPins[0].querySelector('.claim__links');
   if (claimH && !reduce) {
-    splitPix(claimH, [0]); if (claimP) splitPix(claimP, [0]);
+    splitPix(srCopy(claimH), [0]); if (claimP) splitPix(srCopy(claimP), [0]);
     gsap.set(pixEls, { opacity: 0 }); emit = 0;   // Blattgold erscheint erst nach dem Text (Scroll-Zeitachse unten)
   }
   const kick = 0, pull = 0;
@@ -622,6 +840,8 @@ export function startRingReise(root, opts = {}) {
       scrub.fromTo(el, { opacity: 0, filter: 'blur(6px)', '--hot': 1 }, { opacity: 1, filter: 'blur(0px)', duration: 0.1, ease: 'power2.out' }, at + 0.06)
            .to(el, { '--hot': 0, duration: 0.16, ease: 'power1.in' }, at + 0.16);        // glüht golden auf und kühlt zur Schriftfarbe ab
     });
+    // Links unter dem Absatz: blenden ein, sobald der Text steht
+    if (claimLinks) scrub.fromTo(claimLinks, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.1, ease: 'power2.out' }, 0.95);
     scrub.to(EM, { v: 1, duration: T_END - T_TXT, ease: 'none', onUpdate: () => { emit = EM.v; } }, T_TXT);
     scrub.set({}, {}, T_END);
     const N = SPK.length; spPos = new Float32Array(N * 3); spCol = new Float32Array(N * 4);
@@ -690,16 +910,20 @@ export function startRingReise(root, opts = {}) {
     wr.nib.style.opacity = p > 0.01 && p < 0.99 ? 1 : 0;
   }
 
-  // Desktop: Ringe sitzen links in der rechten Spalte, ca. 5rem neben dem Text – Kamera fährt zurück, wenn der Platz knapp wird
+  // Desktop: Ringe stehen mittig im freien Bereich rechts vom Text (mind. 5rem Abstand) – Kamera fährt zurück, wenn der Platz knapp wird
   const LAY = { left: 1, y: null };    // y: Ringmitte mobil (Welt), für alle Stationen gleich
   function layout() {
     const W = host.clientWidth, H = host.clientHeight, t = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     let d = 9;
     if (!narrow()) {
       const txt = hsEl.querySelector('.hs__panel .txt'), rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-      const A = (txt ? txt.offsetLeft + txt.offsetWidth : W * 0.45) + 5 * rem, avail = Math.max(160, W - A - 3 * rem);
+      const R = txt ? W - txt.offsetLeft : W - 3 * rem;         // rechte Rahmenkante (Rahmen ist symmetrisch: rechts so viel Rand wie links vom Text)
+      const A0 = (txt ? txt.offsetLeft + txt.offsetWidth : W * 0.45) + 5 * rem, avail = Math.max(160, R - A0);
       d = Math.max(9.4, 3.0 * H / (t * avail));                 // Breite des Ensembles (zwei Solitäre) ≈ 3 Einheiten
-      LAY.left = (A - W / 2) * (t * d) / H;                     // linke Kante der Ringe in Weltkoordinaten
+      const toWorldX = px => (px - W / 2) * (t * d) / H;
+      const A = A0 + Math.max(0, (avail - 3.0 * H / (t * d)) / 2);   // übriger Platz halb links, halb rechts → Ringe mittig im freien Bereich
+      LAY.left = toWorldX(A);                                   // linke Kante der Ringe in Weltkoordinaten
+      LAY.pend = toWorldX(A0 + avail / 2);                      // Anhänger (Unikate) hängt mittig im freien Bereich rechts vom Text
       LAY.A = A; LAY.rem = rem;
     }
     cam.position.set(0, 0.55 * d / 9, d); cam.lookAt(0, -0.05 * d / 9, 0);
@@ -711,7 +935,21 @@ export function startRingReise(root, opts = {}) {
       mEl.style.left = nar ? '' : (LAY.A - 0.75 * rem) + 'px'; mEl.style.top = nar ? '' : (bot + 1.25 * rem) + 'px';   // mobil: left aus CSS, top aus mobileStack
     }
     if (narrow()) mobileStack(H, mEl); else { LAY.y = null; hsEl.querySelectorAll('.hs__panel').forEach(p => p.style.removeProperty('--hs-pt')); }
+    pendSpace(H);
+    zweiLayout();
     dirty = true;
+  }
+  /* Mobil „Unikate“: Text steht 3rem unter dem Anhänger statt unten im Bild. Unterkante der Scheibe (Mitte pendTarget-y 1.35 + DY -0.06, Radius 0.46)
+     auf den Bildschirm projizieren – die Section steht dann genau im Bild, Canvas und Section sind oben bündig. Mit .pend-oben wird die
+     Section so hoch wie Anhänger + Text (UnikateSection). Desktop: CSS-Variable weg → volle Höhe, Text wie gehabt mittig. */
+  function pendSpace(H) {
+    const sec = root.querySelector('#unikate .rr__sec'); if (!sec) return;
+    if (!narrow()) { sec.style.removeProperty('--pend-pt'); sec.classList.remove('pend-oben'); return; }
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, txt = sec.querySelector('.txt');
+    cam.updateMatrixWorld(); const v = new THREE.Vector3(0, 1.35 - 0.06 - 0.46, 0).project(cam), bot = (1 - v.y) / 2 * H;
+    const txtPad = txt ? parseFloat(getComputedStyle(txt).paddingTop) || 0 : 0;   // Textfläche hat mobil eigenen Innenabstand → 3rem bis zur Eyebrow
+    sec.style.setProperty('--pend-pt', Math.max(0, bot + 3 * rem - txtPad) + 'px');
+    sec.classList.add('pend-oben');   // erst jetzt: Section auf Inhaltshöhe (UnikateSection)
   }
   /* Mobil, von oben nach unten: Ringe (mit Zieh-Hinweis), Material-Switch, Stationstext. Der Switch gehört zu den Ringen,
      zum Text und unter dem Text bleibt mehr Luft. Ein Layout für alle Stationen: Die höchsten Ringe und der längste Text bestimmen
@@ -753,6 +991,14 @@ export function startRingReise(root, opts = {}) {
     (scEl || window).scrollTo({ top: yy, behavior: reduce ? 'auto' : 'smooth' });
   }));
 
+  // Tastatur/Screenreader: Fokus auf einem Link im Typo-Satz → dorthin scrollen, wo Text und Links voll stehen
+  // (noch nicht aufgebaut oder schon zurückgetreten → sonst wäre der fokussierte Link unsichtbar, WCAG 2.4.11)
+  if (claimLinks) claimLinks.addEventListener('focusin', () => requestAnimationFrame(() => {
+    const cl = G.claim, len = Math.max(1, cl.end - cl.top), pin = (scrollPos() - cl.top) / len;
+    if (pin >= 0.24 && pin <= 0.34) return;                 // steht schon fertig da (Links ab 0.22, Satz tritt ab 0.38 zurück)
+    (scEl || window).scrollTo({ top: cl.top + len * 0.3, behavior: reduce ? 'auto' : 'smooth' });
+  }));
+
   // Materialwahl: Gelbgold, Roségold, Weißgold, Platin
   const METALS = { gelb: ['#e2c592', 0.07, 'Gelbgold'], rose: ['#efc6b2', 0.07, 'Roségold'], weiss: ['#e4e2dc', 0.06, 'Weißgold'], platin: ['#c9cbcc', 0.1, 'Platin'] };
   const mBtns = [...root.querySelectorAll('[data-m]')], mName = root.querySelector('.metal__name');
@@ -786,7 +1032,9 @@ export function startRingReise(root, opts = {}) {
   on(window, 'pointerdown', ev => {
     if (reduce || ev.button > 0 || ev.target.closest('a,button,input,label')) return;
     const b = hitBox(); if (!inBox(b, ev.clientX, ev.clientY)) return;
-    Object.assign(drag, { on: true, who: b.who, x: ev.clientX, y: ev.clientY, t: performance.now(), touch: ev.pointerType === 'touch' });
+    Object.assign(drag, { on: true, who: b.who, x: ev.clientX, y: ev.clientY, t: performance.now(), touch: ev.pointerType === 'touch',
+      sx: ev.clientX, sy: ev.clientY, t0: performance.now(), cx: (b.x0 + b.x1) / 2 });
+    dreh.u = dreh.p = null;                                  // Greifen stoppt eine laufende Runde
     if (!drag.touch) ev.preventDefault();
     document.documentElement.classList.add('rr-grabbing');
   });
@@ -802,16 +1050,44 @@ export function startRingReise(root, opts = {}) {
     dirty = true;
   });
   const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));   // kürzester Weg zurück in die Produktpose
-  const endDrag = () => { if (!drag.on) return; drag.on = false; uY = wrap(uY); pY = wrap(pY); document.documentElement.classList.remove('rr-grabbing'); };
+  /* Drehen ohne Ziehen (WCAG 2.5.7): Klick/Tippen auf den Ring dreht ihn einmal ganz herum – sanft an- und auslaufend, er endet
+     wieder in der Produktpose (kein Zurückfedern). Klick rechts der Ringmitte dreht nach rechts, links nach links; jeder weitere Klick
+     hängt eine Runde an. Tastatur: Buttons [data-dreh] (nur bei Fokus sichtbar). */
+  const DREH_MS = 1600, dreh = { u: null, p: null };
+  const anstossen = (dir, who = 'u') => {
+    const v = who === 'p' ? pY : uY, d = dreh[who];
+    dreh[who] = { a: v, b: (d ? d.b : 0) + TAU * dir, t0: performance.now() };
+    if (who === 'p') pVY = 0; else uVY = 0;
+    dirty = true;
+  };
+  const drehen = (who, now) => {                             // läuft gerade eine Runde? → Winkel setzen, sonst false (Feder übernimmt)
+    const d = dreh[who]; if (!d) return false;
+    const t = Math.min(1, (now - d.t0) / DREH_MS), v = d.a + (d.b - d.a) * (0.5 - 0.5 * Math.cos(Math.PI * t));
+    if (t >= 1) dreh[who] = null;
+    if (who === 'p') { pY = t >= 1 ? wrap(v) : v; pVY = 0; } else { uY = t >= 1 ? wrap(v) : v; uVY = 0; }
+    return true;
+  };
+  const endDrag = ev => {
+    if (!drag.on) return; drag.on = false; uY = wrap(uY); pY = wrap(pY); document.documentElement.classList.remove('rr-grabbing');
+    if (ev?.type === 'pointerup' && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 8 && performance.now() - drag.t0 < 500) anstossen(ev.clientX >= drag.cx ? 1 : -1, drag.who === 'p' ? 'p' : 'u');
+  };
   on(window, 'pointerup', endDrag); on(window, 'pointercancel', endDrag);
+  root.querySelectorAll('[data-dreh]').forEach(b => b.addEventListener('click', () => anstossen(+b.dataset.dreh)));
   let lastTg = null;
   let stoneKey = '';
-  const cur = { x: -9, y: 0, yaw: 0, tilt: 0, spin: 0, rest: 0 };
+  const cur = { x: -9, y: 0, yaw: 0, tilt: 0, spin: 0, rest: 0, sc: 1 };
+  const RK_KEYS = ['x', 'y', 'yaw', 'tilt', 'spin', 'rest', 'sc'];
+  let zweiVor = false;
+  if (import.meta.env && import.meta.env.DEV) window.__rrCur = cur;   // nur Entwicklung: Ringposition für Tests (Sprünge messen)
   let claimFade = -1; const claimTxt = calmPins[0].querySelector('.txt');
   let engrMode = null, engrT0 = 0, dirty = true, hintGone = false, engravedN = -1, dotOn = -1, trackX = -1;
   const FLOOR = -(R + T) - 0.01;
   function frame() {
-    const tg = target(), f = reduce ? 1 : 0.12; lastTg = tg;
+    const tg = target(); lastTg = tg;
+    // zweiter Auftritt hängt 1:1 am Inhalt (kein Nachziehen); Wechsel springt (Ring ist dabei verdeckt). Liegt das Ziel plötzlich weit weg
+    // (z. B. nach dem Fall weitergescrollt), gleitet er hin statt zu springen.
+    const zGap = tg.zwei && zweiVor ? Math.hypot(tg.x - cur.x, tg.y - cur.y) + Math.abs(tg.sc - cur.sc) : 0;
+    const f = reduce ? 1 : tg.zwei || zweiVor ? (zGap > 0.35 ? 0.2 : 1) : 0.12; zweiVor = tg.zwei;
     // Schreiben: Hero synchron zur Gravur, ruhige Sektionen während sie angedockt sind
     const y = scrollPos();
     const spOn = stepIntro(y);
@@ -836,7 +1112,7 @@ export function startRingReise(root, opts = {}) {
       else { const nn = reduce ? 99 : Math.floor((performance.now() - engrT0) / 55);
         if (nn !== engravedN && engravedN < ENG_HE.length) { EA.draw(ENG_HE, nn); E2.draw(ENG_SHE, nn); engravedN = Math.min(nn, ENG_HE.length); } } }
     // Steine
-    const rd = v => reduce ? Math.round(v) : v, sh = { form: tg.form, pair: rd(tg.pair), p01: rd(tg.p01), p12: rd(tg.p12), s2: rd(tg.s2), sB: rd(tg.sB), sC: rd(tg.sC) };
+    const rd = v => reduce ? Math.round(v) : v, sh = { form: tg.form, pair: rd(tg.pair), p01: rd(tg.p01), p12: rd(tg.p12), s2: rd(tg.s2), sB: rd(tg.sB), sC: rd(tg.sC), zw: tg.zw, zv: tg.zv, zn: tg.zn, zt: rd(tg.zt) };
     const key = Object.values(sh).map(v => v.toFixed(3)).join();
     if (key !== stoneKey) { setShapes(sh); stoneKey = key; }
     // horizontale Spur + Fortschrittspunkte
@@ -848,17 +1124,32 @@ export function startRingReise(root, opts = {}) {
     { const tf = ease(seg(tg.exit, 0.05, 1)), v = tf > 0 ? String(1 - tf) : ''; const el = panelTxt[2]; if (el && el._o !== v) { el._o = v; el.style.opacity = v; } }
     if (tg.station !== dotOn) { dots.forEach((d, i) => d.classList.toggle('on', i <= tg.station)); dotOn = tg.station; }
     // Ring
-    for (const k of ['x', 'y', 'yaw', 'tilt', 'spin', 'rest']) cur[k] += (tg[k] - cur[k]) * f;
-    pose.position.set(cur.x, cur.y, 0);
+    const poseMoved = RK_KEYS.some(k => Math.abs(tg[k] - cur[k]) > 1e-4);   // vor dem Nachführen messen: bei f = 1 ist cur sofort am Ziel
+    for (const k of RK_KEYS) cur[k] += (tg[k] - cur[k]) * f;
+    pose.position.set(cur.x, cur.y, 0); pose.scale.setScalar(cur.sc);
+    // Headline und Kennzahlen: der fahrende Ring legt sie frei (weiche Kante an der Ringmitte)
+    for (const g in FREI) { const X0 = ZS.frei[g];
+      FREI[g].forEach(el => {
+        let m = '';
+        if (X0 === -1e5) m = 'linear-gradient(transparent,transparent)';
+        else if (X0 && X0.y !== undefined) { const Y = X0.y - el.getBoundingClientRect().top; m = `linear-gradient(180deg,#000 ${(Y - 32).toFixed(0)}px,transparent ${Y.toFixed(0)}px)`; }
+        else if (X0 && X0.x !== undefined) { const r = el.getBoundingClientRect(), X = X0.x - r.left; if (X < r.width + 32) m = `linear-gradient(90deg,#000 ${(X - 32).toFixed(0)}px,transparent ${X.toFixed(0)}px)`; }
+        if (el._m !== m) { el._m = m; el.style.webkitMaskImage = el.style.maskImage = m; }
+      }); }
+    { const z = ZS.vorText ? '0' : ''; FREI.h.forEach(el => { if (el._z !== z) { el._z = z; el.style.zIndex = z; } }); }   // Textspalte unter den Canvas (z-1) legen
+    if (Z.bild) { const v = ZS.bild === null ? '' : ZS.bild.toFixed(3); if (Z.bild._o !== v) { Z.bild._o = v; Z.bild.style.opacity = v; } }
+    if (modellEl && modellEl._on !== ZS.ziel) { modellEl._on = ZS.ziel; modellEl.classList.toggle('is-on', ZS.ziel); modellEl.inert = !ZS.ziel; }
     pose.rotation.set(cur.tilt, cur.yaw, 0, 'YXZ');
     // Drehen per Ziehen: beim Loslassen schwingt der Ring mit etwas Schwung weiter und federt in die Produktpose zurück
     const nowF = performance.now(), dF = Math.min(3, Math.max(0.5, (nowF - (lastF || nowF - 16.7)) / 16.7)); lastF = nowF;   // bildratenunabhängig (60/120 Hz)
-    if (!drag.on) { uVY += -uY * 0.05 * dF; uVY *= Math.pow(0.86, dF); uY += uVY * dF; uVT += -uT * 0.06 * dF; uVT *= Math.pow(0.84, dF); uT += uVT * dF; }
-    const uLive = drag.on || Math.abs(uY) + Math.abs(uVY) + Math.abs(uT) + Math.abs(uVT) > 1e-4;
+    if (!drag.on && !drehen('u', nowF)) { uVY += -uY * 0.05 * dF; uVY *= Math.pow(0.86, dF); uY += uVY * dF; uVT += -uT * 0.06 * dF; uVT *= Math.pow(0.84, dF); uT += uVT * dF; }
+    const uLive = drag.on || !!dreh.u || Math.abs(uY) + Math.abs(uVY) + Math.abs(uT) + Math.abs(uVT) > 1e-4;
     spinG.rotation.z = cur.spin; spin2G.rotation.z = cur.spin;
     uB.position.z = -lerp(SEP0, SEP1 + (narrow() ? 0.2 : 0.4) * ease(clamp(sh.p01)), ease(clamp(Math.abs(cur.yaw / YAW))));   // Partnerring tritt neben den Ehering, zwei Solitäre brauchen mehr Abstand (mobil weniger, sonst kleben sie am Rand)
     { const base = uB.position.z, c = sh.pair * (1 - sh.p12) > 0.01 ? base / 2 : 0;   // Drehteller-Mitte = Mitte des Paares
       uB.position.z = base - c; spinG.position.z = -c; uG.position.z = c; uG.rotation.set(uT, uY, 0, 'YXZ'); }
+    // zweiter Auftritt: Partnerring und klassischer Solitär sitzen auf derselben Mitte wie der Ehering (eine Form, Lieblingsring)
+    if (tg.zwei) { uB.position.set(0, 0, 0); spinG.position.z = 0; uG.position.z = 0; } else uB.position.y = -(OUT - OUT2);
     pose.updateMatrixWorld(true); invA.copy(ringG.matrixWorld).invert(); inv2.copy(ring2G.matrixWorld).invert();
     { const pv = sh.pair * (1 - sh.p12); spin2G.getWorldPosition(_v); shadow2.position.set(_v.x, cur.y + FLOOR, _v.z); shadow2.visible = pv > 0.01; shadow2.material.opacity = Math.max(0, cur.rest * cur.rest) * pv; }
     spinG.getWorldPosition(_v2); shadow.position.set(_v2.x, cur.y + FLOOR, _v2.z);
@@ -881,39 +1172,43 @@ export function startRingReise(root, opts = {}) {
       if (show) {
         let { x1, y0 } = b;
         if (LAY.y !== null) { const hr = host.getBoundingClientRect(); _v.set(HINT_X, LAY.y + 1.3, 0).project(cam); x1 = hr.left + (_v.x + 1) / 2 * hr.width; y0 = hr.top + (1 - _v.y) / 2 * hr.height; }   // mobil: in jeder Station an derselben Stelle
-        dragHint.style.left = Math.min(x1 - 4 * 16, innerWidth - dragHint.offsetWidth - 12) + 'px'; dragHint.style.top = (y0 + 8) + 'px';
+        dragHint.style.left = Math.min(x1 - 4 * 16, innerWidth - dragHint.offsetWidth - 12) + 'px'; dragHint.style.top = (y0 + 8 - dragHint.offsetHeight / 2) + 'px';   // zweizeilig: um eine Zeile höher, sonst liegt „oder klicken“ mobil auf dem Ring
       }
       if (show !== hintShown) { hintShown = show; dragHint.classList.toggle('on', show); }
     }
     if (hint && !hintGone && y > 40) { hintGone = true; hint.style.opacity = 0; }
-    if (!drag.on || drag.who !== 'p') { pVY += -pY * 0.05 * dF; pVY *= Math.pow(0.86, dF); pY += pVY * dF; pVT += -pT * 0.06 * dF; pVT *= Math.pow(0.84, dF); pT += pVT * dF; }
+    if ((!drag.on || drag.who !== 'p') && !drehen('p', nowF)) { pVY += -pY * 0.05 * dF; pVY *= Math.pow(0.86, dF); pY += pVY * dF; pVT += -pT * 0.06 * dF; pVT *= Math.pow(0.84, dF); pT += pVT * dF; }
     // Anhänger: hängt wie ein Pendel an einem Punkt über dem Bild, schwingt von rechts herein und pendelt gedämpft aus
     let pendLive = false;
-    { const pt = pendTarget();
+    { _v.set(cur.x - OUT, cur.y, 0).project(cam);
+      const pt = pendTarget(tg.exit >= 1 && _v.x > 1);   // linke Kante des Memoire-Rings liegt rechts außerhalb des Bildes
       if (pt) {
-        if (!hangG.visible) { hangG.visible = true; swing = pt.ang; swingV = 0; hangG.position.set(pt.x, pt.y + HANG, 0); }
-        if (reduce) { swing = pt.ang; swingV = 0; }
-        else { swingV += (pt.ang - swing) * 0.014; swingV *= 0.965; swing += swingV; }
+        if (!hangG.visible) { hangG.visible = true; swing = SW0; swingV = 0; dropped = false; hangG.position.set(pt.x, pt.y + HANG, 0); }
+        if (pt.go) dropped = true;                       // einmal losgelassen, bleibt es so, bis der Anhänger die Bühne ganz verlassen hat
+        if (reduce) { swing = 0; swingV = 0; }
+        else if (dropped) { swingV += -Math.sin(swing) * 0.014 * dF; swingV *= Math.pow(0.94, dF); swing += swingV * dF; }   // echtes Pendel: Rückstellkraft ~ sin(Auslenkung), fällt erst langsam, dann immer schneller; Dämpfung 0.94 → nach ~2 s ruhig
+        else { swing = SW0; swingV = 0; }                // wartet rechts, noch gehalten
         const t = performance.now() / 1000;
         pivot.rotation.set(0.1 + pT, (reduce ? -0.15 : -0.15 + Math.sin(t * 0.6) * 0.28) + pY, -swingV * 4);   // Anhänger dreht leicht nach (vor shapeChain: die Kette folgt der Drehung)
         // Kette atmet mit: schnell = Stränge rücken zusammen, an den Umkehrpunkten öffnen sie sich wieder (eigene, träge Feder)
         if (!reduce) { sprV += ((1 - Math.min(0.3, Math.abs(swingV) * 14)) - spr) * 0.06; sprV *= 0.86; spr += sprV;
           lean += (Math.max(-0.25, Math.min(0.25, swing * 0.5)) - lean) * 0.1; bow += (-swingV * 5 - bow) * 0.12;
           shapeChain(spr, lean, bow); layChain(); }   // Feder + Dämpfung → Überschwingen wie ein echtes Pendel
-        const hy = hangG.position.y + (pt.y + HANG - hangG.position.y) * f;
+        const hy = pt.follow ? pt.y + HANG : hangG.position.y + (pt.y + HANG - hangG.position.y) * f;   // beim Mitscrollen direkt, sonst ruckelt er dem Inhalt hinterher
         hangG.position.set(pt.x, hy, 0); hangG.rotation.z = swing;
         pendLive = !reduce || Math.abs(swingV) > 1e-5 || Math.abs(pt.y + HANG - hy) > 1e-4;
       } else if (hangG.visible) { hangG.visible = false; pendLive = true; }
     }
-    const moving = ['x', 'y', 'yaw', 'tilt', 'spin', 'rest'].some(k => Math.abs(tg[k] - cur[k]) > 1e-4) || dirty || pendLive || uLive || spOn;
+    const moving = poseMoved || RK_KEYS.some(k => Math.abs(tg[k] - cur[k]) > 1e-4) || dirty || pendLive || uLive || !!dreh.p || spOn;
     if (moving && !document.hidden) { renderer.render(scene, cam); dirty = false; }
     if (!stopped) rafId = requestAnimationFrame(frame);
   }
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { if (stopped) return; measure(); layout(); buildAll(); rafId = requestAnimationFrame(frame); });
-  return function destroy() {
-    stopped = true; cancelAnimationFrame(rafId); offs.forEach(f => f()); scrub.kill();
+  function destroy() {
+    stopped = true; cancelAnimationFrame(rafId); offs.forEach(f => f()); scrub.kill(); if (modTw) modTw.kill();
     document.documentElement.classList.remove('rr-grab', 'rr-grabbing');
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
     renderer.dispose(); renderer.domElement.remove();
-  };
+  }
+  return { destroy, lieblingsring };
 }

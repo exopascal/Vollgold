@@ -1,6 +1,7 @@
 /* Tailwind v4 – Einstieg und Theme. Werte kommen aus tokens.css (generiert aus tokens.json), hier werden sie nur auf Utilities abgebildet.
-   source(): nur app/ nach Klassen durchsuchen, nicht docs/ oder content/. */
+   source(): nur app/ nach Klassen durchsuchen, nicht docs/ oder content/. Dazu das lokale Admin-Backend (admin/). */
 @import "tailwindcss" source("../../");
+@source "../../../admin";
 @import "./tokens.css";
 @import "./ringreise.css";
 
@@ -96,9 +97,13 @@
     /* Vollflächig auf dem Handy: Sections/Hintergründe sind 100lvh hoch (auch bei eingefahrener Browserleiste kein Streifen unten).
        --bar = Höhe der ein-/ausfahrenden Leiste; als Innenabstand unten bleibt der Inhalt immer im sichtbaren Bereich (100svh). Desktop: 0 */
     --bar: calc(100lvh - 100svh);
+    --rahmen: 87.5rem;                    /* Inhaltsbreite (1400px): Text und Raster nie breiter, Hintergründe dürfen bis an den Rand */
   }
   * { min-width: 0 }
-  html { overflow-x: clip }               /* iOS: ohne das wächst der Layout-Viewport bei Überbreite mit – und das fixe 3D-Canvas mit ihm */
+  html { overflow-x: clip }
+  /* Fixe Kopfzeile: Anker und per Tab angesprungene Elemente nicht darunter verstecken (WCAG 2.4.11). Pins mit eigener Choreografie heben das per scroll-margin auf. */
+  html { scroll-padding-top: 6rem }
+  main:focus { outline: none }            /* Ziel des Skip-Links (tabindex -1): kein Rahmen um die ganze Seite */               /* iOS: ohne das wächst der Layout-Viewport bei Überbreite mit – und das fixe 3D-Canvas mit ihm */
   body { max-width: 100%; overflow-x: clip; background: var(--vg-paper-100); color: var(--ink); font: 1rem/1.6 var(--vg-font-sans) }
   h1, h2 {
     font: 400 clamp(2.25rem, 5vw, 3.5rem)/1.05 var(--vg-font-display);
@@ -107,7 +112,7 @@
   }
   h1 em, h2 em { color: var(--mauve) }
   p { color: var(--muted) }
-  a { text-decoration: underline }        /* Preflight nimmt sie weg: Textlinks (z. B. im Blog) dürfen nicht nur an der Farbe erkennbar sein. Sonst: no-underline */
+  a { text-decoration: underline }        /* Preflight nimmt sie weg: Textlinks (z. B. im Journal) dürfen nicht nur an der Farbe erkennbar sein. Sonst: no-underline */
 }
 
 /* Werktisch: die einzige dunkle Umgebung. Dreht die Farbrollen um, alle text-ink/text-muted/… darin ziehen mit. */
@@ -117,6 +122,12 @@
   --muted: var(--vg-hairline);
   --mauve: #e3a6c2;
   --gold: var(--vg-erz-300);
+}
+
+/* Rahmen: seitlicher Innenabstand, der den Inhalt auf --rahmen begrenzt (mindestens der Gutter).
+   Der Hintergrund der Section bleibt vollflächig, nur die Textkante steht bei allen Sections an derselben Stelle. Einsatz: `md:px-rahmen` */
+@utility px-rahmen {
+  padding-inline: max(var(--spacing-gutter), calc((100% - var(--rahmen)) / 2));
 }
 
 /* Eyebrow / Werkstattnotiz: Mono-Versalien */
@@ -129,7 +140,7 @@
   text-transform: uppercase;
 }
 
-/* Kleine Versalien-Zeile in Manrope (Kategorien, Kastentitel im Blog). Gegenstück in Mono: `eyebrow` */
+/* Kleine Versalien-Zeile in Manrope (Kategorien, Kastentitel im Journal). Gegenstück in Mono: `eyebrow` */
 @utility kicker {
   font-family: var(--vg-font-sans);
   font-size: var(--vg-size-overline);
@@ -169,3 +180,21 @@
   transition: background-size .35s;
   &:hover, &:focus-visible, &[aria-current="page"] { background-position: 0 100%; background-size: 100% 2px }
 }
+
+/* Statement-Section: Kamerafahrt an die Scroll-Position gekoppelt (CSS Scroll-driven Animations, ohne JS).
+   Browser ohne animation-timeline und „Bewegung reduzieren“: Bild und Text stehen sofort fertig da. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .statement-zoom { animation: statement-zoom linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
+    .statement-auf { animation: statement-auf linear both; animation-timeline: view(); animation-range: entry 40% cover 45%; }
+  }
+}
+/* Template-Sections (z. B. InfoBildSection): Elemente steigen beim Hereinscrollen sanft auf – nur einmal im Eintritt, danach steht alles. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .auf { animation: auf linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+}
+@keyframes auf { from { opacity: 0; transform: translateY(2.5rem) } to { opacity: 1; transform: none } }
+@keyframes statement-zoom { from { transform: scale(1.12) } to { transform: scale(1) } }
+@keyframes statement-auf { from { opacity: 0; transform: translateY(2rem) } to { opacity: 1; transform: none } }

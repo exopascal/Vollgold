@@ -1,8 +1,8 @@
-<!-- Blog-Übersicht – Aufbau übernommen aus dem Vitesse-Webshop (pages/blog/index.vue), Styling auf Vollgold-Tokens.
+<!-- Journal-Übersicht (Blog) – Aufbau übernommen aus dem Vitesse-Webshop (Vitesse: pages/blog/index.vue), Styling auf Vollgold-Tokens.
      Seitenleisten-CTA (vorher Shopify-Produktkarte) wird neu gebaut. -->
 <script setup lang="ts">
-const { data: posts } = await useAsyncData('blog-index-posts', () =>
-  queryCollection('blog').order('date', 'DESC').all()
+const { data: posts } = await useAsyncData('journal-index-posts', () =>
+  queryCollection('journal').order('date', 'DESC').all()
 )
 
 const toDate = (value?: string | Date) => {
@@ -29,21 +29,19 @@ const topCategories = computed(() => {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
 })
 
-useSeoMeta({
-  title: 'Journal – Goldschmiede Vollgold',
-  description: 'Wissen aus der Goldschmiede: Eheringe, Verlobungsringe, Materialien und Pflege – von Vollgold aus Burgdorf & Burgwedel.',
-  ogType: 'website'
-})
+// Titel, Intro und SEO der Übersicht: content/journal.md
+const { data: seite } = await useAsyncData('journal-seite', () => queryCollection('pages').path('/journal').first())
+useSeiteSeo(seite)
 </script>
 
 <template>
   <div class="rr-page">
     <AppHeader />
-    <main id="inhalt" class="bg-paper-100 px-[max(5vw,1rem)] pt-[calc(var(--vg-space-xl)+4rem)] pb-vg-xl text-ink">
+    <main id="inhalt" tabindex="-1" class="bg-paper-100 px-[max(5vw,1rem)] pt-[calc(var(--vg-space-xl)+4rem)] pb-vg-xl text-ink">
       <div class="mx-auto max-w-[87.5rem]">
         <header class="mb-vg-l">
-          <h1 class="text-[clamp(2.5rem,6vw,var(--vg-size-display-xl))] leading-none">Journal</h1>
-          <p class="mt-vg-xs text-body-l">Wissen aus der Goldschmiede – ehrlich erklärt, bevor Sie entscheiden.</p>
+          <h1 class="text-[clamp(2.5rem,6vw,var(--vg-size-display-xl))] leading-none">{{ seite?.title || 'Journal' }}</h1>
+          <p v-if="seite?.description" class="mt-vg-xs text-body-l">{{ seite.description }}</p>
         </header>
 
         <div class="grid grid-cols-1 gap-vg-l xl:grid-cols-[3fr_1fr]">

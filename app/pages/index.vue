@@ -1,24 +1,35 @@
-<!-- Startseite (Landing) bis „Familiengold“ – Ring-Reise.
-     Reihenfolge der Sections ist Teil der Choreografie: Claim (1. .rr-pin.calm) → #sortiment → Familiengold (2. .rr-pin.calm). -->
+<!-- Startseite (Landing) bis „Unikate“ – Ring-Reise.
+     Reihenfolge der Sections ist Teil der Choreografie: Claim (1. .rr-pin.calm) → #sortiment → Unikate (2. .rr-pin.calm). Statement danach ist kein Pin und läuft unabhängig von der Ring-Reise.
+     Zweite Etappe (ohne Pin): Der Ring kommt unter dem Statement hervor, wandert durch „Wir“ (InfoBild) und umschließt den Kopf von „Wissen“ (beide ring-buehne). -->
 <script setup lang="ts">
 const page = ref<HTMLElement | null>(null)
 // Inhalte der Startseite: content/index.md (in Nuxt Studio bearbeitbar)
 const { data: inhalt } = await useAsyncData('startseite', () => queryCollection('pages').path('/').first())
-useSeoMeta({
-  title: () => inhalt.value?.title || 'Vollgold – Goldschmiede seit 1955 in Burgdorf & Burgwedel',
-  description: () => inhalt.value?.description || 'Eheringe, Verlobungsringe und Unikate – handgefertigt in Burgdorf & Burgwedel bei Hannover. Familienbetrieb seit 1955.'
-})
+// Google-Bewertungen (content/bewertungen/*.yml) und Kennzahlen der Profile (content/google.yml)
+const { data: bewertungen } = await useAsyncData('bewertungen-start', () => queryCollection('bewertungen').where('startseite', '=', true).order('reihenfolge', 'ASC').all())
+const { data: google } = await useAsyncData('google-profile', () => queryCollection('google').first())
+
+// Live-Vorschau (Nuxt Studio / Dateiänderung im Dev-Modus): Die Ring-Reise zerlegt Texte in eigene Elemente (Claim, Mauve-Wörter),
+// Vue kann die danach nicht mehr aktualisieren. Darum bei neuen Inhalten Seite + Ring-Reise frisch aufbauen. Nur lokal, live unnötig.
+const fassung = ref(0)
+if (import.meta.dev) watch([inhalt, bewertungen, google], () => { fassung.value++ })
+useSeiteSeo(inhalt)
 </script>
 
 <template>
-  <div ref="page" class="rr-page">
+  <div :key="fassung" ref="page" class="rr-page">
     <AppHeader />
-    <main id="inhalt">
-      <SectionsHeroSection :hero="inhalt?.hero" />
-      <SectionsTickerBand :items="inhalt?.ticker" />
-      <SectionsClaimSection />
-      <SectionsSortimentSection />
-      <SectionsFamiliengoldSection />
+    <main id="inhalt" tabindex="-1">
+      <SectionsHeroSection :hero="inhalt?.hero" :text="inhalt?.abschnitte?.hero" />
+      <SectionsBewertungenSection :bewertungen="bewertungen || []" :standorte="google?.standorte" />
+      <SectionsClaimSection :text="inhalt?.abschnitte?.claim" />
+      <SectionsSortimentSection :stations="inhalt?.abschnitte?.sortiment" />
+      <SectionsUnikateSection :text="inhalt?.abschnitte?.unikate" />
+      <SectionsGarantienSection id="garantien" :text="inhalt?.abschnitte?.garantien" />
+      <SectionsStatementSection :text="inhalt?.abschnitte?.statement" />
+      <SectionsInfoBildSection id="wir" ring-buehne :text="inhalt?.abschnitte?.info" />
+      <SectionsWissenSection id="wissen" ring-buehne :text="inhalt?.abschnitte?.wissen" />
+      <SectionsFaqSection id="fragen" :text="inhalt?.abschnitte?.faq" />
     </main>
     <AppFooter />
     <ClientOnly><RingReise :root="page" /></ClientOnly>

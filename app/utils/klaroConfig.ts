@@ -39,7 +39,12 @@ export const klaroConfig = {
       decline: 'Ablehnen',
       close: 'Schließen',
       purposes: {
-        maps: { title: 'Karten', description: 'Zeigt unsere Standorte in Burgdorf und Burgwedel auf einer Karte.' }
+        maps: { title: 'Karten', description: 'Zeigt unsere Standorte in Burgdorf und Burgwedel auf einer Karte.' },
+        statistik: { title: 'Statistik', description: 'Hilft uns zu verstehen, welche Seiten gelesen werden – ohne Weitergabe an Dritte.' }
+      },
+      matomo: {
+        title: 'Matomo',
+        description: 'Besucherstatistik, selbst betrieben auf einem Server in Deutschland (Hetzner). IP-Adressen werden gekürzt, es gibt keine Weitergabe an Dritte.'
       },
       'google-maps': {
         title: 'Google Maps',
@@ -56,7 +61,16 @@ export const klaroConfig = {
       optOut: false,
       onlyOnce: false,
       cookies: []
+    },
+    {
+      name: 'matomo',
+      purposes: ['statistik'],
+      default: false,
+      required: false,
+      optOut: false,
+      onlyOnce: false,
+      cookies: [/^_pk_.*$/]       // bei Widerruf löscht Klaro die Matomo-Cookies
     }
-    // Weitere Dienste (z. B. Statistik) hier ergänzen.
+    // Weitere Dienste hier ergänzen.
   ]
 }

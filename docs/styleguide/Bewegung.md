@@ -93,6 +93,9 @@ gsap.fromTo('.vg-steps__line', { scaleX: 0 }, { scaleX: 1, ease: 'none',
   scrollTrigger: { trigger: '.vg-steps', start: 'top 70%', end: 'bottom 50%', scrub: true } })
 ```
 
+### Seitenübergang „Ring-Dreh“
+Die alte Seite verschwindet kleiner werdend im Ring, der Lieblingsring dreht sich einmal, die neue Seite wächst aus ihm heraus (View Transitions) – Komponente `RingUebergang`, Details dort. ~0,9 s gesamt (deutlich länger wirkt die Website langsam); bei „Bewegung reduzieren“ gar nicht.
+
 ## Signatur-Idee: Ring-Reise (Prototyp)
 
 Ein 3D-Ehering wandert scrollgesteuert durch die Startseite, legt sich in jeder Sektion hin und bekommt dort die passende Gravur – Komponente `RingReise`.

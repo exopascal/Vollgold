@@ -78,6 +78,10 @@ Alle Google Fonts – selbst hosten (DSGVO). Alternativen für Schriftpaar und H
 
 **Maße:** Alle Abstände, Schriftgrößen und Radien in **rem** (1rem = 16px, skaliert mit der Browser-Schriftgröße). Nur Haarlinien (1–2px) bleiben in px.
 - **5 Abstände:** `space-xs` 0.5 · `space-s` 1 · `space-m` 1.5 · `space-l` 3 · `space-xl` 6 rem – mehr braucht das Layout nicht.
+- **3 Breiten – Hintergrund darf bis an den Rand, die Textkante nie:**
+  - *Vollflächig:* Bilder, Videos, 3D-Bühne, Laufband, Farbflächen.
+  - *Rahmen* `--rahmen` 87.5rem (1400px): Inhalt jeder Section – Text, Karten, Raster. Ab `md` per `md:px-rahmen` (Section-Hintergrund bleibt vollflächig, Innenabstand mindestens der Gutter). Linksbündige Texte stehen so bei allen Sections auf derselben Kante.
+  - *Lesespalte* ~42–48rem: Fließtext und Artikel.
 - **1 Eckenradius:** `radius` 0.125rem (gebrochene Kante). Kreise per 50 %.
 
 ## 5. Bildsprache
@@ -103,6 +107,7 @@ Nur Animationen, die im Web sauber laufen: **GSAP 3 + ScrollTrigger + SplitText 
 | Siegel | Rundes Text-Badge dreht sich mit dem Scrollen | Hero, Über uns |
 | Zähler | Zahl zählt hoch (1955, 3, 2) | Fakten-Zeile |
 | Ring-Reise (Prototyp) | 3D-Ehering wandert durch die Sektionen und wird dort graviert | Startseite |
+| Ring-Dreh | Alte Seite verschwindet im Ring, der Lieblingsring dreht sich einmal, neue Seite wächst heraus | Jeder Seitenwechsel |
 
 ## 7. Logo
 
