@@ -39,5 +39,9 @@ export default defineNuxtConfig({
   },
   // Matomo (Statistik): selbst gehostet, lädt erst nach Einwilligung (plugins/matomo.client.ts)
   runtimeConfig: { public: { matomo: { url: 'https://statistik.trainhybrid.de/', siteId: '1' } } },
+  // Immer statisch bauen: Cloudflare Workers Builds würde sonst automatisch das Worker-Preset wählen –
+  // dann wird nichts vorgerendert und Nuxt Content sucht zur Laufzeit eine D1-Datenbank (Folge: alle Inhalte leer).
+  // Ausgeliefert wird .output/public über wrangler.jsonc (nur statische Assets).
+  nitro: { preset: 'static' },
   vite: { plugins: [tailwindcss()], optimizeDeps: { include: ['three', 'gsap'] } }
 })

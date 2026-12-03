@@ -1,0 +1,11 @@
+// Cloudflare Workers (Build: `npm run generate`, Deploy: `npx wrangler deploy`).
+// Reine statische Seite: der Worker liefert nur die Dateien aus .output/public aus, kein Server-Code.
+// name = bisheriger, automatisch erzeugter Worker-Name – muss zum Worker im Cloudflare-Dashboard passen.
+{
+  "name": "exopascal-vollgold",
+  "compatibility_date": "2025-07-15",
+  "assets": {
+    "directory": ".output/public",
+    "not_found_handling": "404-page"
+  }
+}
