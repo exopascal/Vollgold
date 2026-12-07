@@ -551,10 +551,11 @@ export function startRingReise(root, opts = {}) {
   const EXIT1 = 2.5;
   function target() {
     const y = scrollPos(), wide = !narrow();
-    const stX = wide ? LAY.left + 0.86 : 0, PX = wide ? 0.16 : 0.56, PS = PX * (wide ? 1.75 : 1.5), baseY = wide ? 0 : (LAY.y ?? 0.9), offX = -(wide ? 9 : 5);
+    const stX = wide ? LAY.left + 0.86 : 0, PX = wide ? 0.16 : 0.61, PS = wide ? PX * 1.75 : 0.84,   // mobil: PX so, dass das Paar optisch mittig steht (Partnerring wirkt durch die Perspektive größer)
+      baseY = wide ? 0 : (LAY.y ?? 0.9), offX = -(wide ? 9 : 5);
     const o = { x: offX, y: baseY, yaw: 0, tilt: 0, spin: 0, rest: 0, sc: 1, zwei: false, form: 1, amb: 1, pair: 0, p01: 0, p12: 0, s2: 0, sB: 0, sC: 0, zw: 0, zv: 0, zn: 0, zt: 1, track: 0, station: -1, exit: 0 };
     const { hs } = G, vh = viewH();
-    const cl = G.claim, formY = wide ? -0.15 : 0.55;
+    const cl = G.claim, formY = wide ? -0.15 : (LAY.formY ?? 0.55);   // mobil: Mitte zwischen Kopfzeile und sichtbarer Unterkante (mobileStack)
     if (y <= cl.end) {                                     // 0 · Typo-Satz: Splitter → Ring entsteht in der Mitte
       const pin = clamp((y - cl.top) / Math.max(1, cl.end - cl.top));
       const f = seg(pin, 0.42, 0.95), amb = clamp((y - (cl.top - vh)) / (vh * 0.8));   // Splitter blenden ein, sobald der Satz ins Bild kommt
@@ -611,7 +612,9 @@ export function startRingReise(root, opts = {}) {
     fakten: root.querySelector('[data-rr="fakten"]'), stimmen: root.querySelector('[data-rr="stimmen"]'), ziel: root.querySelector('[data-rr="ziel"]')
   };
   // Freilegen: Textspalte von „Zwei mit Herz & Haltung“ (h: Eyebrow, Headline, Absätze) und Kennzahlen (f) erscheinen erst, wo der Ring über sie gefahren ist
-  const FREI = { h: [...root.querySelectorAll('[data-rr="text"]')], f: Z.fakten ? [...Z.fakten.querySelectorAll('[data-rr-frei]')] : [] };
+  // s: Statements von Sarah & Sascha (Zitat + Name) – mobil legt der Ring sie frei, während er auf dem Trenner zwischen ihnen rollt
+  const FREI = { h: [...root.querySelectorAll('[data-rr="text"]')], f: Z.fakten ? [...Z.fakten.querySelectorAll('[data-rr-frei]')] : [],
+    s: Z.stimmen ? [...Z.stimmen.querySelectorAll('blockquote, figcaption')] : [] };
   const modellEl = root.querySelector('.modell');
   const zielTxt = Z.ziel ? [...Z.ziel.children].filter(el => el !== modellEl) : [];
   const Z_HEAD = 0.62;          // Krappenfassung des Verlobungsrings ragt so weit über die Schiene hinaus (Welt, Maßstab 1)
@@ -664,6 +667,11 @@ export function startRingReise(root, opts = {}) {
     const t = tightRect(), rFin = zLay.enclose ? OUT * zLay.sc * u : zLay.rEnd;
     const wide = wide0 && Z.kopf && Z.bild && Z.fakten;
     const rBig = zLay.enclose ? OUT * zLay.sc * u : W * 0.44;   // hinter Sarah & Sascha so groß wie im Wissen-Kopf
+    // bleibt groß hinter den beiden, bis die Oberkante des Bildes an die Kopfzeile stößt – dann wandert er weiter
+    const headB = root.querySelector('.top')?.getBoundingClientRect().bottom || top0;
+    const bildWeg = b => doc(b.top) + top0 - headB;
+    // volle Größe erst, wenn das Bild von Sarah & Sascha ganz im Bild ist (Unterkante am unteren Rand); spätestens kurz bevor er weiterwandert
+    const bildGanz = b => Math.min(doc(b.bottom) - vh, bildWeg(b) - vh * 0.1);
     /* Textspalte „Zwei mit Herz & Haltung“: Der Ring kommt links bündig mit dem Text unter dem Statement hervor und fährt an der linken Kante
        hinunter bis in die letzte Zeile, dreht sich dabei; der Text erscheint hinter ihm (von oben). Danach geht er schräg direkt hinter Sarah & Sascha. */
     function textWeg(rMax, k, frueh = false) {
@@ -678,7 +686,7 @@ export function startRingReise(root, opts = {}) {
       const sT = Math.min(doc(ly) - vh * 0.9, doc(tT) - vh * 0.2, frueh ? doc(sr.bottom) - vh * 0.65 : Infinity);
       add(hx, sr.bottom - rH - rem, 0, rH, 0, { spin: 0, sFix: sT });                                     // wartet links im Statement (verdeckt)
       const secT = doc(Z.kopf.closest('section').getBoundingClientRect().top);                           // Section oben am Bildschirmrand
-      add(hx, ly, 0, rH, -TAU, { fall: true, dSpin: -2.5, bild0: true, sFix: Math.max(sT + vh * 0.05, secT) });   // fällt, dreht sich, landet unter der letzten Zeile – bleibt dort, bis die Section oben ankommt
+      add(hx, ly, 0, rH, -TAU, { fall: true, top: 1.2, bild0: true, sFix: Math.max(sT + vh * 0.05, secT) });   // fällt, dreht sich, landet unter der letzten Zeile mit der Fassung oben – bleibt dort, bis die Section oben ankommt
       yawOff = -TAU;
     }
     if (!reduce) {
@@ -687,8 +695,8 @@ export function startRingReise(root, opts = {}) {
         const lineY = Z.fakten.firstElementChild.getBoundingClientRect().bottom - 0.5;   // Linie unter den Kennzahlen = Boden
         const r1 = Math.min(9 * rem, b.width * 0.24), rS = 2.25 * rem, bx = b.left + b.width / 2;
         textWeg(6 * rem, 0.42);
-        add(bx, b.top + b.height * 0.5, 1, rBig, -Math.PI, { dSpin: -0.8, bild1: true, tempo: 0.3 });   // schräg direkt hinter die beiden (zügig): sehr groß, sie blenden dabei auf
-        add(bx, b.top + b.height * 0.5, 1, rBig, -TAU, { dSpin: -0.6, gap: vh * 0.2 });        // dreht sich groß hinter ihnen
+        add(bx, b.top + b.height * 0.5, 1, rBig, -Math.PI, { top: 1.2, bild1: true, tempo: 0.3, sMin: bildGanz(b) });   // schräg direkt hinter die beiden (zügig): sehr groß, Diamant oben, sie blenden dabei auf
+        add(bx, b.top + b.height * 0.5, 1, rBig, -TAU, { halt: true, sFix: bildWeg(b) });        // dreht sich groß hinter ihnen (nur um die Hochachse, Diamant bleibt oben)
         add(b.left, b.top + b.height * 0.74, 1, r1 * 0.45, -TAU, { dSpin: 1, tempo: 0.3 });    // links neben den beiden (zügig)
         add(fk.left, lineY - rS, 1, rS, -TAU, { dSpin: 0.8, roll0: 'f', tempo: 0.3 });         // Anfang der Linie (zügig)
         add(fk.right, lineY - rS, 1, rS, -TAU, { lin: true, roll: 'f', tempo: 0.6 });         // rollt nach rechts, Kennzahlen erscheinen
@@ -701,15 +709,18 @@ export function startRingReise(root, opts = {}) {
         if (Z.kopf && FREI.h.length) textWeg(rM, 0.45, true);
         else add(W / 2, sr.bottom - rM - rem, 0.62, rM, 0, { spin: 0 });
         if (Z.bild) { const b = Z.bild.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height * 0.42;
-          add(bx, by, 1, rBig, -Math.PI, { dSpin: -0.8, bild1: true, tempo: 0.3 });         // schräg direkt mittig hinter die beiden (zügig): sehr groß, sie blenden dabei auf
-          add(bx, by, 1, rBig, -TAU, { dSpin: -0.6, gap: vh * 0.2 }); }                     // dreht sich groß hinter ihnen
-        if (Z.fakten) { const fk = Z.fakten.getBoundingClientRect(), lineY = Z.fakten.firstElementChild.getBoundingClientRect().bottom - 0.5;
-          add(fk.left, lineY - rS, 1, rS, -TAU, { dSpin: 1, roll0: 'f', tempo: 0.3 });      // Anfang der Linie unter den Kennzahlen (zügig)
-          add(fk.right, lineY - rS, 1, rS, -TAU, { lin: true, roll: 'f', tempo: 0.6 }); }   // rollt nach rechts, Kennzahlen erscheinen
+          add(bx, by, 1, rBig, -Math.PI, { top: 1.2, bild1: true, tempo: 0.3, sMin: bildGanz(b) });         // schräg direkt mittig hinter die beiden (zügig): sehr groß, Diamant oben, sie blenden dabei auf
+          add(bx, by, 1, rBig, -TAU, { halt: true, sFix: bildWeg(b) }); }                     // dreht sich groß hinter ihnen (nur um die Hochachse, Diamant bleibt oben)
+        // Kennzahlen stehen mobil untereinander, links frei (Spur des Rings): Er fährt links an ihnen hinunter, dreht sich dabei und legt sie
+        // von oben frei (wie die Textspalte beim Fall); er bleibt dabei etwa auf gleicher Bildschirmhöhe, die Kennzahlen ziehen an ihm vorbei
+        if (Z.fakten) { const fk = Z.fakten.getBoundingClientRect(), fx = fk.left + rS;
+          add(fx, fk.top + rS, 0.6, rS, -TAU, { dSpin: 1, v0: 'f', tempo: 0.3 });           // oben links neben „1955“ (zügig)
+          add(fx, fk.bottom - rS, 0.6, rS, -TAU, { dSpin: -2.5, v1: 'f' }); }               // hinunter bis auf die letzte Linie
         const sti = Z.stimmen ? [...Z.stimmen.children] : [];
         if (sti.length > 1) { const t2 = sti[1].getBoundingClientRect(), sepY = t2.top + 0.5;   // Trenner = Linie über dem zweiten Statement
-          add(t2.left, sepY - rS, 0.6, rS, -TAU, { dSpin: 1 });
-          add(t2.right, sepY - rS, 0.4, rS, -TAU, { lin: true, roll: 's' }); }              // rollt auf dem Trenner zwischen Sarah und Sascha durch
+          const rL = Math.min(3 * rem, W * 0.12);                                            // wird auf dem Weg dorthin wieder größer
+          add(t2.left + rL, sepY - rL, 0.6, rL, -TAU, { dSpin: 1, roll0: 's' });
+          add(t2.right - rL, sepY - rL, 0.4, rL, -TAU, { lin: true, roll: 's' }); }          // rollt auf dem Trenner zwischen Sarah und Sascha nach rechts, legt dabei beide Statements frei
         else if (sti.length) { const v = Z.stimmen.getBoundingClientRect(); add(W / 2, v.top + v.height / 2, 0.5, rS, -TAU, { dSpin: -1 }); }
       }
     }
@@ -721,13 +732,15 @@ export function startRingReise(root, opts = {}) {
     // Scrollposition je Wegpunkt; Drehung: Rollen exakt aus der Strecke (Abrollen ohne Rutschen), am Ende Fassung nach oben
     K.forEach((k, i) => {
       // nie springen: jede Strecke bekommt Scrollweg im Verhältnis zu ihrer Länge (im Mittel höchstens ~1,8 px Weg je px Scrollen; feste Zeitpunkte sFix ausgenommen), mindestens 10 % Bildschirmhöhe
-      k.s = k.sFix ?? k.y - k.f * vh;
+      k.s = Math.max(k.sFix ?? k.y - k.f * vh, k.sMin ?? -Infinity);
       if (i) { const p = K[i - 1], d = Math.hypot(k.x - p.x, k.y - p.y) + Math.abs(k.r - p.r); k.s = Math.max(k.s, p.s + (k.sFix !== undefined ? 1 : k.gap ?? Math.max(vh * 0.08, d * 0.55 * (k.tempo || 1)))); }
       if (!i) { k.spin = k.spin || 0; return; }
       const p = K[i - 1];
       if (k.roll) k.spin = p.spin - (k.x - p.x) / k.r;
       else if (k.dSpin) k.spin = p.spin + k.dSpin;
       else if (k.fin) k.spin = Z_TOP + Math.floor((p.spin - Math.PI - Z_TOP) / TAU) * TAU;
+      else if (k.halt) k.spin = p.spin;   // dreht sich nur um die Hochachse, Fassung bleibt oben
+      else if (k.top) k.spin = Z_TOP + Math.floor((p.spin - k.top - Z_TOP) / TAU) * TAU;   // dreht mindestens k.top weiter und landet mit der Fassung oben
     });
     // Obergrenzen (sMax): Ziel früher erreichen – die Strecken davor werden rückwärts gestaucht (bleiben stetig, nur zügiger), feste Punkte (sFix) bleiben
     for (let i = K.length - 1; i > 0; i--) {
@@ -753,12 +766,13 @@ export function startRingReise(root, opts = {}) {
     if (!wide0 && !reduce) py = Math.min(py, top0 + vh - r - 0.75 * rem);   // mobil: nie unten aus dem Bild – wartet am unteren Rand, bis sein Ziel hochkommt
     toWorld(px, py, _zw);
     // Kennzahlen: vor dem Rollen verborgen, beim Rollen bis zur Ringmitte sichtbar, danach ganz
-    // Freilegen: vor dem Ring verborgen · v0→roll0: von oben bis zur Ringmitte zart ({ y }) · roll0→roll: von links bis zur Ringmitte voll ({ x }) · danach ganz
+    // Freilegen: vor dem Ring verborgen · v0→v1: von oben bis zur Unterkante des Rings ({ y }) · roll0→roll: von links bis zur Ringmitte voll ({ x }) · danach ganz
     for (const g in FREI) if (ZS.frei[g] !== null) {
+      if (!K.some(q => q.roll0 === g || q.v0 === g) && !(g === 'h' && kf)) { ZS.frei[g] = null; continue; }   // Gruppe ohne Weg (z. B. Statements am Desktop): sichtbar
       const v0 = K.find(q => q.v0 === g), v1 = K.find(q => q.v1 === g), r0 = K.find(q => q.roll0 === g), r1 = K.find(q => q.roll === g);
       if (g === 'h' && kf) ZS.frei[g] = FALL.t0 === null ? -1e5 : FALL.p < 1 ? { y: py + r } : null;   // Fall: Text erscheint bis zur Unterkante des Rings
-      else if (v0 && v1) ZS.frei[g] = y < v0.s ? -1e5 : y < v1.s ? { y: py } : null;     // von oben bis zur Ringmitte
-      else ZS.frei[g] = !r0 || y < r0.s ? -1e5 : y >= r1.s ? null : { x: r0.fx !== undefined ? lerp(r0.fx, r1.fx, (y - r0.s) / (r1.s - r0.s)) : px };   // von links bis zur Ringmitte
+      else if (v0 && v1) ZS.frei[g] = y < v0.s ? -1e5 : y < v1.s ? { y: py + r } : null;     // von oben bis zur Unterkante des Rings
+      else ZS.frei[g] = !r0 || y < r0.s ? -1e5 : y >= r1.s ? null : { x: r0.fx !== undefined ? lerp(r0.fx, r1.fx, (y - r0.s) / (r1.s - r0.s)) : px + (g === 's' ? r : 0) };   // von links bis zur Ringmitte (Statements: bis zur Vorderkante des Rings)
     }
     { const b0 = K.find(q => q.bild0), b1 = K.find(q => q.bild1);   // Sarah & Sascha: erscheinen, während der Ring hinter ihnen ankommt
       ZS.bild = reduce || !b0 || !b1 ? null : yE >= b1.s ? null : clamp((yE - b0.s) / (b1.s - b0.s));
@@ -934,7 +948,7 @@ export function startRingReise(root, opts = {}) {
       cam.updateMatrixWorld(); const v = new THREE.Vector3(nar ? 0 : LAY.left, (nar ? 0.9 : 0) - 1.25, 0).project(cam), bot = (1 - v.y) / 2 * H;
       mEl.style.left = nar ? '' : (LAY.A - 0.75 * rem) + 'px'; mEl.style.top = nar ? '' : (bot + 1.25 * rem) + 'px';   // mobil: left aus CSS, top aus mobileStack
     }
-    if (narrow()) mobileStack(H, mEl); else { LAY.y = null; hsEl.querySelectorAll('.hs__panel').forEach(p => p.style.removeProperty('--hs-pt')); }
+    if (narrow()) mobileStack(H, mEl); else { LAY.y = null; LAY.formY = null; hsEl.querySelectorAll('.hs__panel').forEach(p => p.style.removeProperty('--hs-pt')); }
     pendSpace(H);
     zweiLayout();
     dirty = true;
@@ -975,6 +989,7 @@ export function startRingReise(root, opts = {}) {
     panels.forEach(({ panel, pt }) => panel.style.setProperty('--hs-pt', Math.max(0, labelTop - pt) + 'px'));
     if (mEl) mEl.style.top = (swTop - swIn).toFixed(1) + 'px';
     LAY.y = (sy(0) - (ringTop + ringH / 2)) / unit;
+    LAY.formY = (sy(0) - (headB + secH) / 2) / unit;   // Typo-Satz: Ring entsteht mittig im sichtbaren Bereich (unter der Kopfzeile, über der Browserleiste)
   }
   let lastW = 0, lastH = 0;
   function resize() {

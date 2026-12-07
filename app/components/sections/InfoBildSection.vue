@@ -40,9 +40,9 @@ const absaetze = (t?: string) => (t || '').split(/\n\s*\n/).map(a => a.trim()).f
       <div data-rr="text" class="auf relative z-2 grid max-w-[44rem] gap-vg-m lg:col-span-5 lg:row-start-1">
         <p v-if="text?.eyebrow" class="eyebrow text-gold">{{ text.eyebrow }}</p>
         <h2 :id="id ? `${id}-h` : undefined" data-rr="kopf" class="text-[clamp(2.75rem,7vw,6rem)] leading-[.95] tracking-[-.01em] whitespace-pre-line"><UiBetont :text="text?.headline" /></h2>
-        <UiFliesstext v-if="absaetze(text?.text)[0]" :text="absaetze(text?.text)[0]!" class="mt-vg-m max-w-[34rem] text-[clamp(1.05rem,1.4vw,1.25rem)] leading-[1.6]" />
+        <UiFliesstext v-if="absaetze(text?.text)[0]" :text="absaetze(text?.text)[0]!" class="max-w-[34rem] text-[clamp(1.05rem,1.4vw,1.25rem)] leading-[1.6] lg:mt-vg-m" />
       </div>
-      <div v-if="absaetze(text?.text).length > 1" data-rr="text" class="auf relative z-2 grid gap-vg-m lg:col-span-5 lg:row-start-2 lg:pt-vg-m">
+      <div v-if="absaetze(text?.text).length > 1" data-rr="text" class="auf relative z-2 grid gap-vg-s max-lg:-mt-8 lg:gap-vg-m lg:col-span-5 lg:row-start-2 lg:pt-vg-m">
         <UiFliesstext v-for="(a, i) in absaetze(text?.text).slice(1)" :key="i" :text="a" class="max-w-[34rem] text-[clamp(1.05rem,1.4vw,1.25rem)] leading-[1.6]" />
       </div>
       <!-- Fläche und Personen auf eigenen Ebenen: Fläche unter dem 3D-Ring, Personen darüber. Der Container selbst bildet keine Ebene
@@ -70,8 +70,8 @@ const absaetze = (t?: string) => (t || '').split(/\n\s*\n/).map(a => a.trim()).f
           </svg>
           <span class="whitespace-pre-line">{{ n.text }}</span>
         </p>
-        <!-- Linie unter jedem Fakt: auf ihr rollt der Ring (Startseite) -->
-        <ul v-if="text?.fakten?.length" data-rr="fakten" class="auf grid grid-cols-3 gap-vg-s lg:mt-vg-l">
+        <!-- Linie unter jedem Fakt: auf ihr rollt der Ring (Startseite, ab lg). Mobil untereinander, links eine freie Spur: dort fährt der Ring an ihnen hinunter -->
+        <ul v-if="text?.fakten?.length" data-rr="fakten" class="auf grid gap-vg-m pl-[3.75rem] lg:mt-vg-l lg:grid-cols-3 lg:gap-vg-s lg:pl-0">
           <li v-for="(f, i) in text.fakten" :key="i" class="grid content-start gap-vg-xs border-b border-hairline pb-vg-s">
             <span data-rr-frei class="font-display text-[clamp(2.25rem,3.4vw,3rem)] leading-none text-ink">{{ f.zahl }}</span>
             <span data-rr-frei class="eyebrow leading-[1.5] text-gold [overflow-wrap:anywhere] hyphens-auto">{{ f.text }}</span>

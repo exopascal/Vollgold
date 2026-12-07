@@ -55,8 +55,8 @@ abschnitte:
       freigestellt: true
       notizen:
         - text: |-
-            seit drei
-            Generationen
+            Familienbetrieb
+            seit drei Generationen
           seite: links
     fakten:
       - zahl: '1955'
