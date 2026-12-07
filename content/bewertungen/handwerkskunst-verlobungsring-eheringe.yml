@@ -5,6 +5,7 @@ standort: burgdorf
 sterne: 5
 datum: 2026-01-01
 thema: verlobungsring
+freigabe: true
 startseite: true
 reihenfolge: 1
-notiz: Echter Text (von Pascal), aber Name, Standort, Datum und Link fehlen noch – bis dahin nur lokal sichtbar
+notiz: Echter Text (von Pascal), aber Name, Standort, Datum und Link fehlen noch – bis dahin per freigabe live, ohne Name/Ort/Datum

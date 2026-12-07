@@ -4,13 +4,13 @@
      Hinweis nach § 5b UWG (Auswahl, keine Prüfung) steht klein unter den Auszügen – Wortlaut vor dem Livegang rechtlich bestätigen.
      Farben: hell (Quarz, Schrift Schiefer) – Primärflächen bleiben hell. Gold nur als Material (Anführungszeichen, Sterne), Mauve als ein Wort in der Headline. -->
 <script setup lang="ts">
-type Bewertung = { id: string, auszug: string, name: string, standort: 'burgdorf' | 'burgwedel', sterne: number, datum: string | Date, link?: string }
+type Bewertung = { id: string, auszug: string, name: string, standort: 'burgdorf' | 'burgwedel', sterne: number, datum: string | Date, link?: string, freigabe?: boolean }
 type Standort = { id: string, name: string, anzahl: number, schnitt: number, url?: string }
 
 const props = defineProps<{ bewertungen?: Bewertung[], standorte?: Standort[] }>()
 
 const dev = import.meta.dev
-const liste = computed(() => (props.bewertungen || []).filter(b => b.link || dev).slice(0, 3))
+const liste = computed(() => (props.bewertungen || []).filter(b => b.link || b.freigabe || dev).slice(0, 3))
 
 // Gesamt über beide Profile: Summe und gewichteter Schnitt
 const gesamt = computed(() => {
@@ -57,7 +57,7 @@ const monat = (d: string | Date) => new Date(d).toLocaleDateString('de-DE', { mo
     <ul ref="spur" aria-label="Auszüge aus Google-Bewertungen" class="-mx-5 flex focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink snap-x snap-mandatory gap-vg-m overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
       <li v-for="b in liste" :key="b.id" class="w-[85%] shrink-0 snap-start md:w-auto">
         <figure class="relative flex h-full flex-col gap-vg-m border-t border-hairline pt-vg-m">
-          <span v-if="dev && !b.link" class="absolute top-2 right-0 rounded bg-mauve-300 px-2 py-0.5 font-mono text-[.7rem] text-[#2a2420]">Dummy · ohne Google-Link, live unsichtbar</span>
+          <span v-if="dev && !b.link" class="absolute top-2 right-0 rounded bg-mauve-300 px-2 py-0.5 font-mono text-[.7rem] text-[#2a2420]">{{ b.freigabe ? 'Ohne Google-Link · live freigegeben' : 'Dummy · ohne Google-Link, live unsichtbar' }}</span>
           <blockquote class="flex gap-2">
             <span class="font-display text-[3rem] leading-[.7] text-gold-400" aria-hidden="true">„</span>
             <p class="font-display text-[clamp(1.35rem,2vw,1.6rem)] leading-[1.25] text-ink">{{ b.auszug }}</p>
@@ -67,7 +67,8 @@ const monat = (d: string | Date) => new Date(d).toLocaleDateString('de-DE', { mo
               <span class="flex gap-0.5" role="img" :aria-label="`${b.sterne} von 5 Sternen`">
                 <svg v-for="n in b.sterne" :key="n" viewBox="0 0 20 20" class="size-3.5 fill-gold-400" aria-hidden="true"><path d="M10 1.5l2.6 5.5 6 .7-4.4 4.1 1.1 5.9L10 14.8l-5.3 2.9 1.1-5.9L1.4 7.7l6-.7z" /></svg>
               </span>
-              <span>{{ b.name }} · {{ ortName(b.standort) }} · {{ monat(b.datum) }}</span>
+              <!-- Name/Ort/Datum erst mit Google-Link – vorher sind es Platzhalter -->
+              <span v-if="b.link">{{ b.name }} · {{ ortName(b.standort) }} · {{ monat(b.datum) }}</span>
             </span>
             <UiTextLink v-if="b.link" :href="b.link" target="_blank" rel="noopener" extern>Ganze Bewertung auf Google lesen<span class="sr-only"> (öffnet neues Fenster)</span></UiTextLink>
           </figcaption>

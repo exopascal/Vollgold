@@ -155,7 +155,7 @@ export default defineContentConfig({
     }),
     // Google-Bewertungen: eine Datei pro Bewertung (content/bewertungen/<name>.yml).
     // Heute von Hand gepflegt, später aus der Google Business Profile API befüllt – die Felder bleiben dieselben.
-    // Regel: Ohne `link` (echte Bewertung auf Google) erscheint ein Eintrag nur lokal (npm run dev), nie auf der Live-Seite.
+    // Regel: Ohne `link` (echte Bewertung auf Google) erscheint ein Eintrag nur lokal (npm run dev) – außer er ist per `freigabe: true` ausdrücklich freigegeben.
     bewertungen: defineCollection({
       type: 'data',
       source: 'bewertungen/*.yml',
@@ -168,6 +168,7 @@ export default defineContentConfig({
         datum: z.date().describe('Datum der Bewertung auf Google'),
         thema: z.enum(['eheringe', 'verlobungsring', 'unikat', 'umarbeitung', 'beratung']).optional().describe('Wofür die Bewertung steht – für die passende Platzierung auf der Seite'),
         link: z.string().optional().describe('Link zur Bewertung auf Google (in Maps: Bewertung → Teilen → Link kopieren). Leer = nur lokal sichtbar'),
+        freigabe: z.boolean().default(false).describe('Übergang: echte Bewertung auch ohne Google-Link live zeigen (Name, Ort, Datum werden dann ausgeblendet)'),
         startseite: z.boolean().default(false).describe('Auf der Startseite zeigen (max. 3)'),
         reihenfolge: z.number().default(10).describe('Kleiner = weiter vorn'),
         notiz: z.string().optional().describe('Interne Notiz, z. B. "Dummy – ersetzen"')
