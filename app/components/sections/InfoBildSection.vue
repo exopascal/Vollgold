@@ -11,7 +11,8 @@
      Hooks: data-rr="kopf" | "bild" | "fakten" | "stimmen" | "notiz" (Handschrift unter dem Freisteller, mobil vom Ring freigelegt), data-rr="text" (Textspalte) und [data-rr-frei] (Kennzahlen) = Text, den der fahrende Ring freilegt. -->
 <script setup lang="ts">
 type Bild = { src: string, alt: string, position?: string, breite?: number, hoehe?: number, freigestellt?: boolean }
-type Notiz = { text: string, seite?: 'links' | 'rechts' }
+type Notiz = { text: string, seite?: 'links' | 'rechts', stil?: 'hand' | 'gross' }
+type CollageItem = { notiz: string, stil?: 'hand' | 'gross', bild: { src?: string, alt: string, breite?: number, hoehe?: number } }
 const props = defineProps<{
   id?: string
   ringBuehne?: boolean
@@ -21,6 +22,7 @@ const props = defineProps<{
     text?: string
     bild?: Bild & { notizen?: Notiz[] }
     fakten?: { zahl: string, text: string }[]
+    collage?: CollageItem[]
     stimmen?: { zitat: string, name: string, rolle?: string }[]
     detail?: { notiz?: string, text?: string, bild?: Bild, bildKlein?: Bild & { notiz?: string } }
   }
@@ -59,15 +61,16 @@ const absaetze = (t?: string) => (t || '').split(/\n\s*\n/).map(a => a.trim()).f
         </figure>
       </div>
       <!-- Notiz (Handschrift, Pfeil zum Bild) + Werkstattnotizen: links unter dem Text, unten bündig mit dem Bild. Mobil unter dem Bild. -->
-      <!-- Mehrere Notizen: nur die erste trägt den Pfeil zum Bild, die weiteren stehen eng darunter (gleiche Handschrift) -->
+      <!-- Mehrere Notizen: nur die erste trägt den Pfeil zum Bild, die weiteren stehen eng darunter. stil gross = Instrument Serif in Schiefer (z. B. Namen), sonst Handschrift. -->
       <div class="relative z-2 grid gap-vg-l lg:col-span-5 lg:row-start-3 lg:self-end lg:pb-vg-l">
-        <div v-if="text!.bild!.notizen?.length" class="grid gap-vg-xs">
+        <div v-if="text!.bild!.notizen?.length" :data-rr="ringBuehne ? 'notizen' : undefined" class="grid gap-vg-xs">
         <p
           v-for="(n, i) in text!.bild!.notizen || []" :key="i"
           :data-rr="ringBuehne ? 'notiz' : undefined"
-          class="notiz flex flex-col items-center text-center lg:flex-row lg:items-end lg:justify-end lg:gap-vg-xs lg:text-right"
+          class="flex flex-col items-center text-center lg:flex-row lg:items-end lg:justify-end lg:gap-vg-xs lg:text-right"
+          :class="n.stil === 'gross' ? 'gross' : 'notiz'"
         >
-          <svg v-if="i === 0" class="pfeil size-10 shrink-0 lg:order-last" viewBox="0 0 40 40" aria-hidden="true">
+          <svg v-if="i === 0" class="pfeil size-10 shrink-0 text-mauve-500 lg:order-last" viewBox="0 0 40 40" aria-hidden="true">
             <path class="max-lg:hidden" d="M6 6c4 10 12 19 26 24" /><path class="max-lg:hidden" d="M24 33l9-3-4-8" />
             <path class="lg:hidden" d="M20 36c-6-8-6-19 0-30" /><path class="lg:hidden" d="M13 12l7-7 6 8" />
           </svg>
@@ -90,6 +93,9 @@ const absaetze = (t?: string) => (t || '').split(/\n\s*\n/).map(a => a.trim()).f
       <h2 :id="id ? `${id}-h` : undefined" class="text-[clamp(2.75rem,7vw,6rem)] leading-[.95] tracking-[-.01em] whitespace-pre-line"><UiBetont :text="text?.headline" /></h2>
       <UiFliesstext v-for="(a, i) in absaetze(text?.text)" :key="i" :text="a" class="max-w-[34rem] text-[clamp(1.05rem,1.4vw,1.25rem)] leading-[1.6]" :class="{ 'mt-vg-m': i === 0 }" />
     </div>
+
+    <!-- Collage unter dem Freisteller: Bilder mit Notiz und Pfeil (Familie, Archiv, Werkstatt) -->
+    <SectionsWirCollage v-if="frei && text?.collage?.length" :items="text.collage" />
 
     <!-- Großes Bild mit Notizen: Bild in Spalte 4–10 (Hochformat 6–10), Notizen links davon bzw. rechts (11–12) -->
     <figure v-if="text?.bild?.src && !frei" class="relative z-2 mt-vg-l grid gap-x-vg-m gap-y-vg-s md:mt-vg-xl lg:grid-cols-12">
@@ -152,5 +158,7 @@ const absaetze = (t?: string) => (t || '').split(/\n\s*\n/).map(a => a.trim()).f
 <style scoped>
 /* Handschrift-Notiz: Caveat in Mauve, nie unter 1.5rem (Styleguide) */
 .notiz { font: 500 var(--vg-size-hand)/1.1 var(--vg-font-hand); color: var(--mauve) }
+/* Große Notiz (z. B. Namen unter dem Freisteller): Display-Schrift in Schiefer, Pfeil bleibt Mauve */
+.gross { font-family: var(--vg-font-display); font-size: clamp(2.25rem, 3.4vw, 3.25rem); line-height: 1; color: var(--vg-ink) }
 .pfeil path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
 </style>

@@ -13,7 +13,7 @@
 type Garantie = { titel: string, kurz?: string, text: string, bild?: { src: string, alt: string, position?: string } }
 const props = defineProps<{
   id?: string
-  text?: { headline: string, items?: Garantie[] }
+  text?: { eyebrow?: string, headline: string, items?: Garantie[] }
 }>()
 
 const ansicht = useGarantieAnsicht()
@@ -55,7 +55,10 @@ onBeforeUnmount(() => { ro?.disconnect(); io?.disconnect(); removeEventListener(
   >
     <!-- z-2: sticky bildet eine eigene Ebene – ohne z-index läge sie samt Karte und Knöpfen unter dem Ring (Canvas z-1). Die Bühne selbst ist durchsichtig, der Ring bleibt sichtbar. -->
     <div ref="sec" class="sticky top-[var(--kopf,4.75rem)] z-2 flex h-[calc(100svh-var(--kopf,4.75rem))] min-h-[32rem] flex-col justify-center gap-vg-s px-5 py-vg-m md:px-rahmen md:pt-vg-l md:pb-vg-l">
-      <h2 :id="id ? `${id}-h` : undefined" class="gr-kopf relative z-2 mx-auto max-w-[38rem] shrink-0 text-center"><UiBetont :text="text?.headline" /></h2>
+      <div class="gr-kopf relative z-2 mx-auto grid max-w-[38rem] shrink-0 justify-items-center gap-vg-xs text-center">
+        <p v-if="text?.eyebrow" class="eyebrow text-gold">{{ text.eyebrow }}</p>
+        <h2 :id="id ? `${id}-h` : undefined"><UiBetont :text="text?.headline" /></h2>
+      </div>
 
       <!-- Bühne: Ring (Canvas darunter), Maß der Ringgröße, Karte mit dem Versprechen -->
       <div data-rr="ziel" class="relative min-h-0 flex-1">

@@ -18,6 +18,7 @@ abschnitte:
       headline: Eheringe, wie ihr *sie* wollt.
       text: Gelbgold, Rosé, Platin – schlicht, bombiert oder mit Struktur. Gemeinsam entworfen, bei uns geschmiedet.
       link: Eheringe ansehen
+      konfigurator: Meinen Ring konfigurieren
     - eyebrow: Sortiment · Verlobungsringe
       headline: Für die Frage aller *Fragen.*
       text: Gekordelt oder klassisch – ein Solitär, der funkelt.
@@ -58,34 +59,30 @@ abschnitte:
       hoehe: 1328
       freigestellt: true
       notizen:
-        - text: |-
-            Familienbetrieb
-            seit drei Generationen
+        - text: Sarah & Sascha Vollgold
           seite: links
-        - text: 2 Goldschmieden
-          seite: links
-        - text: 3 Garantien
-          seite: links
-  stimmen:
-    fakten:
-      - zahl: '1955'
-        text: Opa Rudi gründet die Werkstatt
-      - zahl: '2'
-        text: Goldschmieden in Burgdorf & Burgwedel
-      - zahl: '3'
-        text: Garantien – ein Leben lang
-    stimmen:
-      - zitat: Platzhalter – Statement von Sarah, z. B. was sie an ihrem Beruf am meisten liebt.
-        name: Sarah Vollgold
-      - zitat: Platzhalter – Statement von Sascha, z. B. welcher Moment mit Kunden ihn immer wieder berührt.
-        name: Sascha Vollgold
+    collage:
+      - notiz: |-
+          Familienbetrieb
+          seit drei Generationen
+        bild:
+          src: ''
+          alt: Sascha und Sarah Vollgold mit ihrem Vater an der Werkbank in der Goldschmiede
+      - notiz: Seit 1955
+        bild:
+          src: ''
+          alt: Archivfoto in Schwarzweiß – ein Goldschmied an der Werkbank der ersten Werkstatt
+      - notiz: 2 Goldschmieden
+        bild:
+          src: ''
+          alt: Ein Goldschmied sägt mit der Laubsäge an einem Werkstück auf dem Feilnagel
   garantien:
     woerter:
       - Herz
       - Handwerk
       - Vertrauen
       - gold
-    eyebrow: Dafür steht unsere Familientradition
+    eyebrow: Unsere Familientradition
     headline: 3 Garantien für *lebenslange* Freude an euren Ringen.
     items:
       - titel: Ringgrößen-Garantie

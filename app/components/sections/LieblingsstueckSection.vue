@@ -23,6 +23,7 @@ const auftritt = (id: LieblingsringId, icon: Element | null) =>
         <p v-if="text.text" class="max-w-[30rem] text-body-l text-muted">{{ text.text }}</p>
       </div>
       <UiLieblingsstueckWahl class="w-full max-w-[34rem] xl:max-w-none" @gewaehlt="auftritt" />
+      <UiKonfiguratorLink />
     </div>
   </section>
 </template>

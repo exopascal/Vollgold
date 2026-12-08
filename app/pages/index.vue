@@ -34,10 +34,6 @@ useSeiteSeo(inhalt)
       <SectionsGarantienRingSection id="garantien" :text="inhalt?.abschnitte?.garantien" />
       <SectionsWissenSection id="wissen" :text="inhalt?.abschnitte?.wissen" />
       <SectionsFaqSection id="fragen" :text="inhalt?.abschnitte?.faq" />
-      <!-- Garantien vorerst ans Ende geschoben, wird ggf. ausgetauscht -->
-      <SectionsGarantienSection id="garantien-alt" :text="inhalt?.abschnitte?.garantien" />
-      <!-- Kennzahlen + Statements von Sarah & Sascha, vorerst aus „Wir“ herausgelöst und ans Ende geschoben -->
-      <SectionsStimmenSection id="stimmen" :text="inhalt?.abschnitte?.stimmen" />
     </main>
     <AppFooter />
     <ClientOnly><RingReise :root="page" /></ClientOnly>

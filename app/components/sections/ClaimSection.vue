@@ -17,9 +17,9 @@ defineProps<{ text?: { headline: string, text?: string, links?: { text: string, 
       <div
         class="txt txt--claim relative z-3 grid max-w-[52rem] justify-items-center gap-7 [text-shadow:0_1px_3px_rgba(36,28,23,.6)] will-change-[transform,opacity] max-md:-mx-5 max-md:w-[calc(100%+2.5rem)] max-md:p-5"
       >
-        <h2 id="claim-h" class="text-[clamp(2.75rem,8vw,6.5rem)] leading-none"><UiBetont :text="text?.headline" em-class="text-gold italic" /></h2>
-        <p class="max-w-[38rem] text-[clamp(1.05rem,1.6vw,1.3rem)] leading-[1.7] text-ink">{{ text?.text }}</p>
-        <ul v-if="text?.links?.length" role="list" class="claim__links flex flex-wrap justify-center gap-x-10 gap-y-4 text-[clamp(1rem,1.3vw,1.125rem)]">
+        <h2 id="claim-h" class="text-[clamp(2.75rem,8vw,6.5rem)] leading-none md:text-[clamp(2.75rem,9vw,6.5rem)]"><UiBetont :text="text?.headline" em-class="text-gold italic" /></h2>
+        <p class="max-w-[38rem] text-[clamp(1.05rem,1.6vw,1.3rem)] leading-[1.7] md:text-[clamp(1.2rem,1.6vw,1.3rem)] text-ink">{{ text?.text }}</p>
+        <ul v-if="text?.links?.length" role="list" class="claim__links flex flex-wrap justify-center gap-x-10 gap-y-4 text-[clamp(1rem,1.3vw,1.125rem)] md:text-[1.125rem]">
           <li v-for="l in text.links" :key="l.href"><UiTextLink :href="l.href">{{ l.text }}</UiTextLink></li>
         </ul>
       </div>

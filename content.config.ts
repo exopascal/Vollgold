@@ -33,7 +33,8 @@ const bildMass = bild.extend({
 })
 const notiz = z.object({
   text: z.string().max(60).describe('Handschrift-Notiz am Bild, kurz (Zeilenumbruch erlaubt)'),
-  seite: z.enum(['links', 'rechts']).default('links').describe('Ab Desktop links oder rechts neben dem Bild')
+  seite: z.enum(['links', 'rechts']).default('links').describe('Ab Desktop links oder rechts neben dem Bild'),
+  stil: z.enum(['hand', 'gross']).default('hand').describe('hand = Handschrift (Mauve) · gross = Display-Schrift in Schiefer, z. B. Namen')
 })
 
 const abschnitt = z.object({
@@ -71,7 +72,9 @@ export default defineContentConfig({
           claim: abschnitt.extend({
             links: z.array(z.object({ text: z.string(), href: z.string() })).max(2).optional().describe('Bis zu zwei Textlinks unter dem Absatz (z. B. Eheringe ansehen, Termin buchen). Linktext muss allein verständlich sein')
           }).optional(),
-          sortiment: z.array(abschnitt).optional().describe('Drei Stationen: Eheringe, Verlobungsringe, Unikatschmuck – Reihenfolge ist Teil der Animation'),
+          sortiment: z.array(abschnitt.extend({
+            konfigurator: z.string().optional().describe('Linktext zum Ring-Konfigurator, z. B. „Meinen Ring konfigurieren“ – leer = kein Link')
+          })).optional().describe('Drei Stationen: Eheringe, Verlobungsringe, Unikatschmuck – Reihenfolge ist Teil der Animation'),
           unikate: abschnitt.optional(),
           statement: abschnitt.extend({
             bild: bild.optional().describe('Vollflächiges Hintergrundbild, eher dunkel – die Schrift steht hell darauf')
@@ -82,6 +85,11 @@ export default defineContentConfig({
             text: z.string().optional().describe('**Fett** = Kernaussage, dunkler gesetzt. Leerzeile = neuer Absatz'),
             bild: bildMass.extend({ freigestellt: z.boolean().optional().describe('PNG mit transparentem Hintergrund: steht neben dem Text auf einer Fläche, Köpfe ragen heraus'), notizen: z.array(notiz).max(3).optional().describe('Höchstens drei – Handschrift ist ein Highlight. Beim Freisteller trägt nur die erste den Pfeil, die weiteren stehen darunter') }).optional(),
             fakten: fakten.describe('Bis zu drei Werkstattnotizen unter der Handschrift-Notiz (nur bei freigestelltem Bild)'),
+            collage: z.array(z.object({
+              notiz: z.string().max(60).describe('Notiz mit Pfeil zum Bild (Zeilenumbruch erlaubt)'),
+              stil: z.enum(['hand', 'gross']).default('hand').describe('hand = Handschrift (Mauve) · gross = Display-Schrift, z. B. „Seit 1955“'),
+              bild: bildMass.extend({ src: property(z.string().optional()).editor({ input: 'media' }).describe('Leer = Platzhalter, bis das Foto da ist') })
+            })).max(3).optional().describe('Collage unter Sarah & Sascha (nur mit Freisteller): 1 Familie · 2 Archiv · 3 Werkstatt – Positionen fest nach Entwurf'),
             stimmen: stimmen.describe('Statements, z. B. von Sarah und Sascha'),
             detail: z.object({
               notiz: z.string().optional().describe('Werkstattnotiz über dem Text (Mono, Gold), z. B. "CAD · Modell · Anprobe"'),
@@ -93,7 +101,7 @@ export default defineContentConfig({
           stimmen: z.object({
             fakten: fakten.describe('Bis zu drei Kennzahlen'),
             stimmen: stimmen.describe('Statements, z. B. von Sarah und Sascha')
-          }).optional().describe('Kennzahlen und Statements (Startseite, vorerst am Ende geparkt)'),
+          }).optional().describe('Kennzahlen und Statements (Seite Familie Vollgold)'),
           highlights: abschnitt.extend({
             items: z.array(z.object({
               text: z.string().describe('Kurzer Satz auf der Karte (2–3 Zeilen). *Wort* = kursiv/Mauve – sparsam, max. 1× pro Ansicht'),

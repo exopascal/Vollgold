@@ -3,7 +3,8 @@
      Hooks für lib/ringReise.js: #sortiment, `hs__sticky`, `hs__track`, `hs__panel`. -->
 <script setup lang="ts">
 // Texte: content/index.md → abschnitte.sortiment (genau drei Stationen – die Ring-Reise rechnet mit drei)
-defineProps<{ stations?: Array<{ eyebrow?: string, headline: string, text?: string, link?: string }> }>()
+// konfigurator: Linktext zum Ring-Konfigurator (zweiter Link unter dem ersten, derzeit nur bei Eheringe)
+defineProps<{ stations?: Array<{ eyebrow?: string, headline: string, text?: string, link?: string, konfigurator?: string }> }>()
 </script>
 
 <template>
@@ -16,7 +17,7 @@ defineProps<{ stations?: Array<{ eyebrow?: string, headline: string, text?: stri
           class="hs__panel flex h-full w-1/3 items-end px-5 pb-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:[&[style*=--hs-pt]]:items-start max-md:[&[style*=--hs-pt]]:pt-(--hs-pt) max-md:[&[style*=--hs-pt]]:pb-0 md:items-center md:px-gutter md:py-16"
         >
           <!-- Rahmen als Wrapper statt md:px-rahmen: Prozent-Padding bezöge sich hier auf den 300 % breiten Track -->
-          <div class="mx-auto w-full max-w-(--rahmen)"><UiStationText :eyebrow="s.eyebrow || ''"><h2><UiBetont :text="s.headline" /></h2><p>{{ s.text }}</p><UiTextLink v-if="s.link" href="#">{{ s.link }}</UiTextLink></UiStationText></div>
+          <div class="mx-auto w-full max-w-(--rahmen)"><UiStationText :eyebrow="s.eyebrow || ''"><h2><UiBetont :text="s.headline" /></h2><p>{{ s.text }}</p><div class="flex flex-wrap gap-x-6 gap-y-2"><UiTextLink v-if="s.link" href="#">{{ s.link }}</UiTextLink><UiKonfiguratorLink v-if="s.konfigurator" :text="s.konfigurator" /></div></UiStationText></div>
         </section>
       </div>
       <UiMetalSwitch />

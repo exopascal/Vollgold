@@ -12,6 +12,7 @@ useSeiteSeo(inhalt)
       <header class="mx-auto max-w-[87.5rem] px-[max(5vw,1rem)] pt-[calc(var(--vg-space-xl)+4rem)]">
         <h1 class="text-[clamp(2.5rem,6vw,var(--vg-size-display-xl))] leading-none">{{ inhalt?.title || 'Eheringe' }}</h1>
         <p v-if="inhalt?.description" class="mt-vg-xs max-w-[40rem] text-body-l">{{ inhalt.description }}</p>
+        <p class="mt-vg-s"><UiKonfiguratorLink /></p>
       </header>
       <SectionsHighlightsSection id="highlights" :text="inhalt?.abschnitte?.highlights" />
     </main>

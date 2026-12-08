@@ -77,6 +77,10 @@ watch(() => route.fullPath, () => schliessen())
           <!-- Bis xl: zwei Dreierreihen übereinander, alles ohne Scrollen sichtbar. Ab xl (1024px) sechs Spalten in einer Reihe; ab 90rem steht der Text links daneben (vorher reicht die Breite für „Kettenanhänger“ nicht). -->
           <UiLieblingsstueckWahl class="px-3 md:px-0" @gewaehlt="schliessen(true)" />
         </div>
+        <!-- Unter der Auswahl: weiter zum Konfigurator (startet mit dem gewählten Stück) -->
+        <div class="flex justify-center border-t border-hairline px-5 py-vg-s md:px-0">
+          <UiKonfiguratorLink @click="schliessen()" />
+        </div>
       </div>
     </Transition>
   </div>

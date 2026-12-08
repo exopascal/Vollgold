@@ -7,7 +7,7 @@ const links = [
   { href: '#sortiment', label: 'Verlobungsringe' },
   { href: '#unikate', label: 'Unikate' }
 ]
-const mobilLinks = [...links, { href: '/journal', label: 'Journal' }]
+const mobilLinks = [...links, { href: '/familie-vollgold', label: 'Familie Vollgold' }, { href: '/journal', label: 'Journal' }]
 </script>
 
 <template>

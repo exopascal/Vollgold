@@ -17,6 +17,21 @@ export type LieblingsringId = typeof LIEBLINGSRINGE[number]['id']
 
 const SPEICHER = 'vg-lieblingsring'
 const gueltig = (v: unknown): v is LieblingsringId => LIEBLINGSRINGE.some(r => r.id === v)
+
+// Ziel des Links „Meinen Ring konfigurieren“ (Mega-Menü, Lieblingsstück-Section, Sortiment, Mobilmenü, Eheringe, Footer).
+// Der Konfigurator liest das gewählte Stück selbst aus dem Speicher (lieblingsringGewaehlt) – kein Parameter in der URL nötig.
+export const KONFIGURATOR_PFAD = '/ringe-konfigurieren'
+
+// Das ausdrücklich gewählte Stück (aus ?ring= oder dem Speicher), sonst null. Synchron lesbar, z. B. beim Start des Konfigurators –
+// useLieblingsring() übernimmt den Speicher erst bei onNuxtReady. Steht nichts im Speicher, hat noch niemand gewählt (Standard „ehering“ zählt nicht).
+export function lieblingsringGewaehlt(): LieblingsringId | null {
+  if (!import.meta.client) return null
+  const ausUrl = new URLSearchParams(location.search).get('ring')
+  if (gueltig(ausUrl)) return ausUrl
+  let gespeichert: string | null = null
+  try { gespeichert = localStorage.getItem(SPEICHER) } catch {}
+  return gueltig(gespeichert) ? gespeichert : null
+}
 let geladen = false
 
 export function useLieblingsring() {
@@ -36,6 +51,10 @@ export function useLieblingsring() {
   }
 
   const ring = computed(() => LIEBLINGSRINGE.find(r => r.id === id.value) ?? LIEBLINGSRINGE[0])
-  const waehlen = (neu: LieblingsringId) => { id.value = neu }
-  return { id, ring, waehlen }
+  const wahl = useState('lieblingsring-wahl', () => 0)   // zählt ausdrückliche Wahlen (auch dasselbe Stück noch einmal)
+  const waehlen = (neu: LieblingsringId) => {
+    id.value = neu; wahl.value++
+    try { localStorage.setItem(SPEICHER, neu) } catch {}   // auch das Standard-Stück gilt ab jetzt als gewählt
+  }
+  return { id, ring, wahl, waehlen }
 }
