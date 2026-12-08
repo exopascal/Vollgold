@@ -135,7 +135,16 @@ export default defineContentConfig({
               antwort: z.string().describe('Kurz und konkret, 2–4 Sätze. Wird auch als FAQPage für Google ausgegeben')
             })).min(1),
             href: z.string().optional().describe('Optional: Ziel des Knopfs unter den Fragen (Linktext = link)')
-          }).optional().describe('Häufige Fragen (Akkordeon, ganz unten)')
+          }).optional().describe('Häufige Fragen (Akkordeon, ganz unten)'),
+          lebensphasen: abschnitt.extend({
+            items: z.array(z.object({
+              jahr: z.string().max(14).optional().describe('Zeitmarke als Werkstattnotiz, z. B. "Jahr 0" oder "nach 25 Jahren"'),
+              titel: z.string().describe('Name der Lebensphase, z. B. "Der Antrag". *Wort* = kursiv/Mauve'),
+              text: z.string().describe('Zwei, drei Sätze: was der Ring in dieser Phase erlebt'),
+              ring: z.string().max(60).optional().describe('Was am Ring passiert, als Werkstattnotiz, z. B. "Gravur · 12.06.2027"'),
+              bild: bild.optional()
+            })).min(3).max(8).describe('Kapitel der Lebensreise, Reihenfolge = Reihenfolge auf der Seite')
+          }).optional().describe('Lebensbegleiter: Kapitel eines Lebens mit dem Ring')
         }).optional(),
         seo
       })
