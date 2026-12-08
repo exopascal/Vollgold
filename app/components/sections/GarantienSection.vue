@@ -75,11 +75,11 @@ function halt(i: number) { const v = videos.value[i]; if (v) { v.pause(); v.curr
         </span>
       </p>
       <p v-if="text.eyebrow" class="eyebrow mt-vg-m text-gold">{{ text.eyebrow }}</p>
-      <h2 :id="id ? `${id}-h` : undefined" class="max-w-[48rem] text-[clamp(1.75rem,3.2vw,2.75rem)]!">{{ text.headline }}</h2>
+      <h2 :id="id ? `${id}-h` : undefined" class="max-w-[48rem] text-[clamp(1.75rem,3.2vw,2.75rem)]!"><UiBetont :text="text.headline" /></h2>
       <p v-if="text.text" class="max-w-[38rem] text-body-l">{{ text.text }}</p>
     </div>
 
-    <ul ref="spur" :aria-label="text.headline" class="spur mt-vg-l flex focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink snap-x snap-mandatory gap-vg-s overflow-x-auto scroll-px-5 px-5 [scrollbar-width:none] md:grid md:grid-cols-3 md:gap-vg-m md:overflow-visible md:px-0">
+    <ul ref="spur" :aria-label="text.headline.replace(/\*/g, '')" class="spur mt-vg-l flex focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink snap-x snap-mandatory gap-vg-s overflow-x-auto scroll-px-5 px-5 [scrollbar-width:none] md:grid md:grid-cols-3 md:gap-vg-m md:overflow-visible md:px-0">
       <li
         v-for="(g, i) in text.items" :key="i"
         class="karte werktisch group relative aspect-[3/4] w-[80vw] max-w-[24rem] shrink-0 snap-center overflow-clip rounded bg-(--sec) md:w-auto md:max-w-none md:aspect-[4/5] lg:aspect-[3/4]"

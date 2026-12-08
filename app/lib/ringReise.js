@@ -634,12 +634,13 @@ export function startRingReise(root, opts = {}) {
      Der Ring zielt dabei auf den Brennpunkt: Mitte der Bühne, mit Karte die Mitte zwischen Bühnen-Oberkante und Karte.
      fz: Fassung (bzw. Ringkopf) genau in den Brennpunkt – aus der Projektion gerechnet, nicht geschätzt.
      fit: Ring samt Fassung (Hülle über eine volle Drehung) mittig auf der Bühne – senkrecht zwischen Headline und Karte, waagerecht in der Bühnenmitte –,
-          bei Bedarf kleiner, damit er in Höhe und Breite ganz ins Bild passt (gleicher Abstand oben/unten bzw. links/rechts, auch beim Drehen). */
+          bei Bedarf kleiner, damit er in Höhe und Breite ganz ins Bild passt (gleicher Abstand oben/unten bzw. links/rechts, auch beim Drehen).
+     nah: mit fit – Detailaufnahme, füllt die Höhe zwischen Headline und Karte, läuft links/rechts über den Rand (nah 1 = voll). */
   const GV_POSE = {   // Werte nach Screenshots abgestimmt (Desktop 1440×900, mobil 390–444 breit)
-    null: { dx: 0, dy: 0, k: 1, yaw: -0.5, tilt: 0.28, spin: 0, auf: 0, fz: 0, fit: 0 },                    // Übersicht: Dreiviertelansicht, Fassung oben
-    groesse: { dx: 0, dy: 0, k: 1, yaw: 0, tilt: 0, spin: 0, auf: 0, fz: 0, fit: 0 },      // frontal, Blick durch den Ring; Ringmitte = Bühnenmitte (mobil über der Karte, s. garantie())
-    fassung: { dx: 0, dy: 0, k: 2.2, yaw: 0.35, tilt: 0.62, spin: 0, auf: 1, fz: 1, fit: 0 },       // schräg von oben, Fassung bzw. Ringkopf mittig zwischen Headline und Karte
-    oberflaeche: { dx: 0, dy: 0, k: 3, yaw: 0, tilt: -1.42, spin: -Math.PI / 2, auf: 1, fz: 0, fit: 1 }  // Ring liegt fast flach, groß und mittig, vorn die Schiene; dreht sich langsam – Licht läuft über das Gold
+    null: { dx: 0, dy: 0, k: 1, yaw: -0.5, tilt: 0.28, spin: 0, auf: 0, fz: 0, fit: 0, nah: 0 },                    // Übersicht: Dreiviertelansicht, Fassung oben
+    groesse: { dx: 0, dy: 0, k: 1, yaw: 0, tilt: 0, spin: 0, auf: 0, fz: 0, fit: 0, nah: 0 },      // frontal, Blick durch den Ring; Ringmitte = Bühnenmitte (mobil über der Karte, s. garantie())
+    fassung: { dx: 0, dy: 0, k: 2.2, yaw: 0.35, tilt: 0.62, spin: 0, auf: 1, fz: 1, fit: 0, nah: 0 },       // schräg von oben, Fassung bzw. Ringkopf mittig zwischen Headline und Karte
+    oberflaeche: { dx: 0, dy: 0, k: 3, yaw: 0, tilt: -1.42, spin: -Math.PI / 2, auf: 1, fz: 0, fit: 1, nah: 1 }  // Detailaufnahme: Ring liegt fast flach, so hoch wie der Platz zwischen Headline und Karte, breiter als der Bildschirm, vorn die Schiene; dreht sich langsam – Licht läuft über das Gold
   };
   /* Projektion eines Punkts des Rings (lokal, Maßstab 1, Fassung oben) auf den Bildschirm, für Ringmitte (cx, cy) in Bildschirm-px */
   const _hp = new THREE.Vector3(), _hc = new THREE.Vector3(), _he = new THREE.Euler();
@@ -647,13 +648,13 @@ export function startRingReise(root, opts = {}) {
     toWorld(cx, cy, _hc); _he.set(tilt, yaw, 0, 'YXZ');
     _hp.set(lx, ly, lz).multiplyScalar(sc).applyEuler(_he).add(_hc).project(cam);
     const hr = host.getBoundingClientRect();
-    return { x: hr.left + (_hp.x + 1) / 2 * hr.width, y: hr.top + (1 - _hp.y) / 2 * hr.height };
+    return { x: hr.left + (_hp.x + 1) / 2 * hr.width, y: hr.top + (1 - _hp.y) / 2 * hr.height, hinten: _hp.z > 1 };   // hinten: hinter der Kamera (Projektion ungültig)
   }
   /* Ausdehnung des Rings auf dem Bildschirm über eine volle Drehung (Hülle: Kreis mit Radius Schiene + Fassung, beide Kanten der Schiene): o/un senkrecht, l/re waagerecht */
-  function ringHuelle(cx, cy, sc, tilt, yaw) {
-    let o = Infinity, un = -Infinity, l = Infinity, re = -Infinity; const rr = OUT + kopf();
+  function ringHuelle(cx, cy, sc, tilt, yaw) {   // in der Detailaufnahme (GV.nah) ohne Fassung – vergrößert bläht sie die Hülle nach vorn auf, der Ring säße zu hoch
+    let o = Infinity, un = -Infinity, l = Infinity, re = -Infinity; const rr = OUT + kopf() * (1 - clamp(GV.nah));
     for (let i = 0; i < 32; i++) { const a = i / 32 * TAU;
-      for (const z of [-W / 2, W / 2]) { const p = ringPunkt(cx, cy, sc, tilt, yaw, Math.cos(a) * rr, Math.sin(a) * rr, z); o = Math.min(o, p.y); un = Math.max(un, p.y); l = Math.min(l, p.x); re = Math.max(re, p.x); } }
+      for (const z of [-W / 2, W / 2]) { const p = ringPunkt(cx, cy, sc, tilt, yaw, Math.cos(a) * rr, Math.sin(a) * rr, z); if (p.hinten) continue; o = Math.min(o, p.y); un = Math.max(un, p.y); l = Math.min(l, p.x); re = Math.max(re, p.x); } }
     return { o, un, l, re };
   }
   const GV = { ...GV_POSE.null }; let gvTw = null;
@@ -833,9 +834,22 @@ export function startRingReise(root, opts = {}) {
           let hu = ringHuelle(gx, gy, gr / (OUT * u), tiltR, yawR);
           const breit = Math.min(st.width, host.clientWidth) - 4 * rem;   // waagerecht: links und rechts je 2rem Luft
           const passt = Math.min(frei / (hu.un - hu.o), breit / (hu.re - hu.l));
-          if (passt < 1) { gr *= lerp(1, passt, GV.fit * an); hu = ringHuelle(gx, gy, gr / (OUT * u), tiltR, yawR); }
-          gy += (Fy - (hu.o + hu.un) / 2) * GV.fit * an;
-          gx += (Fx - (hu.l + hu.re) / 2) * GV.fit * an;
+          // nah > 0: Detailaufnahme – füllt die Höhe zwischen Headline und Karte (ragt nicht in die Headline), die Breite zählt nicht:
+          // der Ring läuft links und rechts über den Rand (nah ≥ 1 voll, darunter weich übergeblendet). Höchstens so groß, dass seine
+          // vordere Schiene deutlich vor der Kamera bleibt (schmale Formate: hohe Bühne, flacher Ring) – sonst kippt die Perspektive
+          const z = lerp(Math.min(1, passt), frei / (hu.un - hu.o), clamp(GV.nah));
+          if (z !== 1) {
+            gr *= lerp(1, z, GV.fit * an);
+            const grMax = 0.5 * cam.position.z * u;
+            if (GV.nah > 0 && gr > grMax) gr = lerp(gr, grMax, clamp(GV.nah));
+            hu = ringHuelle(gx, gy, gr / (OUT * u), tiltR, yawR);
+          }
+          // mittig in den Brennpunkt: mehrmals nachmessen – groß und flach verschiebt die Perspektive nahe und ferne Teile unterschiedlich weit
+          for (let n = 0; n < 4; n++) {
+            gy += (Fy - (hu.o + hu.un) / 2) * GV.fit * an;
+            gx += (Fx - (hu.l + hu.re) / 2) * GV.fit * an;
+            if (n < 3) hu = ringHuelle(gx, gy, gr / (OUT * u), tiltR, yawR);
+          }
         }
       }
     }
