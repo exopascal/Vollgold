@@ -478,7 +478,7 @@ export function startRingReise(root, opts = {}) {
     [sts, seats, prongs].forEach(m => m.frustumCulled = false);
     // Ösen hinten, durch die die Kette läuft
     const loop = (x) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 8, 20), pGold); m.rotation.y = Math.PI / 2; m.position.set(x, CY, BZ); return m; };
-    pivot.add(back, disc, cres, sts, seats, prongs, loop(-LX), loop(LX));
+    pivot.add(back, disc, cres, sts, seats, prongs, loop(-LX), loop(LX)); pivot.userData.rd = RD;
   }
   let swing = 0, swingV = 0, dropped = false, SW0 = 0.75, spr = 1, sprV = 0, lean = 0, bow = 0;
 
@@ -590,8 +590,8 @@ export function startRingReise(root, opts = {}) {
       }
       return o;
     }
-    // 5 · zweiter Auftritt (Statement → Wir → Wissen), sobald der Ring unter dem Statement wartet
-    const z2 = zwei(y, o); if (z2) return z2;
+    // 5 · zweiter Auftritt (Statement → Wir → Garantien), sobald der Ring unter dem Statement wartet
+    const z2 = auftrittPose(zwei(y, o), o); if (z2) return z2;
     // 4 · Ende: Ring rollt aus dem Bild nach rechts
     const k = clamp((y - hs.end) / viewH()), e = ease(k);
     Object.assign(o, { exit: 1, x: stX + EXIT1 + e * 6.5, yaw: 0, spin: -TURN * 3 - (EXIT1 + e * 6.5) / OUT, rest: 1 - k, pair: 1, p01: 1, p12: 1, sC: 1, track: 2, station: 2 });
@@ -601,72 +601,76 @@ export function startRingReise(root, opts = {}) {
   /* ---------- 5 · Zweiter Auftritt (ohne Pin) ----------
      Der einzelne Ehering kommt rechts unter dem Statement hervor, wandert neben „Zwei mit Herz & Haltung“, hinter Sarah & Sascha durch
      (die Personen liegen über dem Canvas, die quarzgraue Fläche darunter) auf ihre linke Seite, wird klein und rollt auf der Linie unter
-     den Kennzahlen – dabei legt er sie frei. Dann fällt er mittig zwischen den Stimmen hindurch und umschließt groß den Kopf von
-     „Gut zu wissen“. Dort bleibt er (scrollt mit der Seite). Er hat die Form des Lieblingsrings; der Schalter im Wissen-Kopf (oder das Icon
-     in der Kopfzeile) wählt einen anderen, dann gießt er sich um (lieblingsring() unten, Vue ruft es auf).
+     den Kennzahlen (falls vorhanden) – dabei legt er sie frei. Dann dreht er sich in die Mitte der Garantie-Bühne (GarantienRingSection,
+     data-rr="ziel"). Dort bleibt er (scrollt mit der Seite); die Garantie-Knöpfe fahren ihn in Nahansichten (garantie() unten, Vue ruft es auf).
+     Er hat die Form des Lieblingsrings; das Icon in der Kopfzeile wählt einen anderen, dann gießt er sich um (lieblingsring() unten).
      Wegpunkte = Punkte auf der Seite (live aus dem Layout gemessen) + Bildschirmhöhe f, auf der der Ring sie erreicht → Scrollposition.
      Zwischen zwei Wegpunkten gleitet der Ring über die Seite; er hängt am Inhalt, nicht am Bildschirm. Desktop ab lg (zweispaltig),
-     darunter pendelt er nur hin und her. Bei „Bewegung reduzieren“ steht er ohne Weg direkt im Wissen-Kopf. */
+     darunter pendelt er nur hin und her. Bei „Bewegung reduzieren“ steht er ohne Weg direkt auf der Garantie-Bühne. */
   const Z = {
     stmt: root.querySelector('[data-rr="statement"]'), kopf: root.querySelector('[data-rr="kopf"]'), bild: root.querySelector('[data-rr="bild"]'),
     fakten: root.querySelector('[data-rr="fakten"]'), stimmen: root.querySelector('[data-rr="stimmen"]'), ziel: root.querySelector('[data-rr="ziel"]')
   };
+  const karteEl = () => Z.ziel && Z.ziel.querySelector('[data-rr="karte"]');
   // Freilegen: Textspalte von „Zwei mit Herz & Haltung“ (h: Eyebrow, Headline, Absätze) und Kennzahlen (f) erscheinen erst, wo der Ring über sie gefahren ist
   // s: Statements von Sarah & Sascha (Zitat + Name) – mobil legt der Ring sie frei, während er auf dem Trenner zwischen ihnen rollt
   const FREI = { h: [...root.querySelectorAll('[data-rr="text"]')], f: Z.fakten ? [...Z.fakten.querySelectorAll('[data-rr-frei]')] : [],
-    s: Z.stimmen ? [...Z.stimmen.querySelectorAll('blockquote, figcaption')] : [] };
-  const modellEl = root.querySelector('.modell');
-  const zielTxt = Z.ziel ? [...Z.ziel.children].filter(el => el !== modellEl) : [];
+    s: Z.stimmen ? [...Z.stimmen.querySelectorAll('blockquote, figcaption')] : [],
+    n: [...root.querySelectorAll('[data-rr="notiz"]')] };   // n: Handschrift-Notizen unter Sarah & Sascha – mobil erst sichtbar, wenn sie in den Ring kommen
   const Z_HEAD = 0.62;          // Krappenfassung des Verlobungsrings ragt so weit über die Schiene hinaus (Welt, Maßstab 1)
   const Z_IN = 0.94;            // engste Innenweite aller drei Modelle (Welt, Maßstab 1)
+  /* Garantie-Ansichten: Pose relativ zur Ankunft (dx/dy: Versatz in Ringradien, k: Vergrößerung, yaw/tilt/spin: Drehung).
+     Der Ring zielt dabei auf den Brennpunkt: Mitte der Bühne, mit Karte die Mitte zwischen Bühnen-Oberkante und Karte. */
+  const GV_POSE = {   // Werte nach Screenshots abgestimmt (Desktop 1440×900, mobil 390–444 breit)
+    null: { dx: 0, dy: 0, k: 1, yaw: -0.5, tilt: 0.28, spin: 0, auf: 0 },                    // Übersicht: Dreiviertelansicht, Fassung oben
+    groesse: { dx: 0, dy: 0, k: 1, yaw: 0, tilt: 0, spin: 0, auf: 0 },      // frontal, Blick durch den Ring; Ringmitte = Bühnenmitte, die Karte überdeckt ihn unten (Maß bleibt frei)
+    fassung: { dx: -0.25, dy: 1.45, k: 2.2, yaw: 0.35, tilt: 0.62, spin: 0, auf: 1 },       // schräg von oben auf Fassung bzw. Ringkopf
+    oberflaeche: { dx: 1.3, dy: -0.45, k: 3, yaw: 0, tilt: -1.42, spin: -Math.PI / 2, auf: 1 }  // Ring liegt fast flach, vorn die Schiene; dreht sich langsam, Fassung wandert rechts hinaus – Licht läuft über das Gold
+  };
+  const GV = { ...GV_POSE.null }; let gvTw = null;
+  const ATM = { t0: null, k: 1 }, ATM_A = 0.07, ATM_P = 3.6;   // Ringgröße „atmet“: ±7 %, eine Runde in 3,6 s
+  const GV_K = 1;               // Vergrößerung in der Ringgrößen-Ansicht (für das Maß, s. --ring-innen)
   const Z_TOP = Math.PI / 2 - TH_B;   // Drehung, bei der Fassung bzw. Farbsteine oben sitzen (über dem Text, nicht davor)
   const ZI = ['ehering', 'steine', 'verlobung', 'kordel', 'memoire'];   // wie LIEBLINGSRINGE (useLieblingsring.ts)
   const ZF = { von: Math.max(0, ZI.indexOf(opts.lieblingsring)), nach: 0, t: 1 }; ZF.nach = ZF.von; let modTw = null;   // von → nach, t: Umgießen
-  const ZS = { frei: { h: null, f: null }, ziel: false, bild: null, vorText: false };   // bild: Deckkraft des Freistellers (null = normal)   // frei je Gruppe: -1e5 verborgen · { y } / { x } Bildschirmkante des Freilegens · null alles sichtbar
+  /* Kettenanhänger als Lieblingsstück: Im zweiten Auftritt nimmt eine Kopie der Anhänger-Scheibe (ohne Kette) den Platz des Rings ein –
+     gleiche Mitte, Außenrand = Außenrand des Rings. Sie liegt in spinG und rollt deshalb wie eine Münze denselben Weg; Sichel rechts, wenn
+     der Ring die Fassung oben hätte (Z_TOP). Wechsel Ring ↔ Anhänger: das alte Stück schrumpft weg, das neue springt auf (ANH.k 0 → 1).
+     ZF behält die letzte Ringform. Die Kette und das Pendel in „Unikate“ bleiben davon unberührt. */
+  const ANH = { k: opts.lieblingsring === 'anhaenger' ? 1 : 0, ziel: opts.lieblingsring === 'anhaenger' }; let anhTw = null;
+  const pendZ = new THREE.Group(); pivot.children.forEach(c => pendZ.add(c.clone()));
+  pendZ.scale.setScalar(OUT / pivot.userData.rd); pendZ.rotation.z = -Z_TOP; pendZ.visible = false; spinG.add(pendZ);
+  const backOut = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+  const ZS = { frei: { h: null, f: null, s: null, n: null }, ziel: false, mass: false, da: false, bild: null, vorText: false, px: null };   // px: Ringmitte + Radius auf dem Bildschirm (für den Auftritt)   // bild: Deckkraft des Freistellers (null = normal)   // frei je Gruppe: -1e5 verborgen · { y } / { x } Bildschirmkante des Freilegens · null alles sichtbar
   let zLay = null;
   const FALL = { t0: null, p: 0 }, FALL_MS = 1300;   // Fall des Rings in die Textspalte (zeitgesteuert)
   const _zw = new THREE.Vector3();
   const ppu = () => host.clientHeight / (2 * cam.position.z * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));   // Pixel je Welteinheit (Ebene z = 0)
   const remPx = () => LAY.rem || parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  function tightRect() {                                    // Umriss des Texts im Wissen-Kopf (Zeilen, nicht Blockbreite) + Modell-Schalter
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; const rg = document.createRange();
-    const grow = r => { if (!r.width) return; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); };
-    zielTxt.forEach(el => { rg.selectNodeContents(el); grow(rg.getBoundingClientRect()); });
-    if (modellEl) grow(modellEl.getBoundingClientRect());
-    return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, hw: (x1 - x0) / 2, hh: (y1 - y0) / 2 };
-  }
-  /* Platz für den Ring im Wissen-Kopf: Er umschließt den Text, wenn er ins Fenster passt (sonst sitzt er klein über der Eyebrow).
-     Reicht der Abstand zu den Stimmen darüber bzw. den Karten darunter nicht, bekommt der Kopf Innenabstand (--ring-pt, --ring-pb). */
+  const kopf = () => !ANH.ziel && ZI[ZF.nach] === 'verlobung' ? Z_HEAD : 0;   // nur der Verlobungsring hat eine hohe Fassung über der Schiene
+  /* Ring auf der Garantie-Bühne: Ring samt Fassung passt mit Luft hinein. rBig: Größe hinter Sarah & Sascha (wie bisher etwa 31rem bzw. 44 % der Breite). */
   function zweiLayout() {
     if (!Z.ziel) return;
-    const rem = remPx(), u = ppu(), cs = getComputedStyle(Z.ziel), pt0 = parseFloat(cs.paddingTop) || 0, pb0 = parseFloat(cs.paddingBottom) || 0;
-    const t = tightRect(); if (!isFinite(t.x0)) return;
-    const rIn = Math.hypot(t.hw, t.hh) + 1.25 * rem, sc = rIn / (Z_IN * u), outR = OUT * sc * u, headR = (OUT + Z_HEAD) * sc * u;
-    const enclose = 2 * outR + 2 * rem <= host.clientWidth;
-    const sec = Z.ziel.closest('section'), prev = sec && sec.previousElementSibling, next = Z.ziel.nextElementSibling;
-    const prevB = prev ? prev.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(prev).paddingBottom) || 0) : -Infinity;
-    const gapA = (t.y0 - pt0) - prevB, gapB = next ? (next.getBoundingClientRect().top - pb0) - t.y1 : Infinity;
-    const rM = 2.6 * rem;                                   // kleiner Ring (mobil, unterwegs)
-    const rEnd = Math.min(OUT * u, host.clientWidth * 0.42);   // mobil am Ziel: so groß wie am Anfang (Maßstab 1), höchstens 84 % der Breite
-    const needA = enclose ? headR - t.hh + 1.5 * rem : 1 * rem + rEnd * (2 + Z_HEAD / OUT) + 1.5 * rem, needB = enclose ? outR - t.hh + 1.5 * rem : 0;
-    const pt = Math.round(Math.max(0, needA - gapA)), pb = Math.round(Math.max(0, needB - gapB));
-    if (Z.ziel._pt !== pt) { Z.ziel._pt = pt; pt ? Z.ziel.style.setProperty('--ring-pt', pt + 'px') : Z.ziel.style.removeProperty('--ring-pt'); }
-    if (Z.ziel._pb !== pb) { Z.ziel._pb = pb; pb ? Z.ziel.style.setProperty('--ring-pb', pb + 'px') : Z.ziel.style.removeProperty('--ring-pb'); }
-    zLay = { enclose, sc, rM, rEnd };
+    const rem = remPx(), u = ppu(), W = host.clientWidth, st = Z.ziel.getBoundingClientRect();
+    const rFin = Math.max(3 * rem, Math.min(st.width * 0.45, st.height * 0.94 * OUT / (2 * OUT + kopf())));
+    const sc = rFin / (OUT * u);
+    Z.ziel.style.setProperty('--ring-innen', (2 * Z_IN * 0.98 * sc * GV_K * u).toFixed(1) + 'px');   // Innenmaß in der Ringgrößen-Ansicht
+    zLay = { sc, rFin, rM: 2.6 * rem, rBig: W >= 64 * rem ? Math.min(W * 0.34, 31 * rem) : W * 0.44 };
   }
   function zwei(y, o) {
     const wide0 = host.clientWidth >= 64 * remPx();
     for (const g in FREI) ZS.frei[g] = FREI[g].length && !reduce ? -1e5 : null;
-    ZS.ziel = false; ZS.bild = reduce ? null : 0; ZS.vorText = false;
+    ZS.ziel = false; ZS.mass = false; ZS.da = false; ZS.bild = reduce ? null : 0; ZS.vorText = false; ZS.px = null;
     if (!Z.stmt || !Z.ziel || !zLay) return null;
     const vh = viewH(), top0 = scEl ? scEl.getBoundingClientRect().top : 0, sr = Z.stmt.getBoundingClientRect();
     if (sr.bottom - top0 > vh * 2.5) return null;            // Statement noch weit unten
     const W = host.clientWidth, rem = remPx(), u = ppu(), doc = py => py - top0 + y, K = [];
     let yawOff = 0;                                           // volle Drehungen, die der Ring schon gemacht hat (sonst dreht er sie zurück)
     const add = (x, py, f, r, yaw, ex) => K.push({ x, y: doc(py), f, r, yaw: yaw + yawOff, ...ex });
-    const t = tightRect(), rFin = zLay.enclose ? OUT * zLay.sc * u : zLay.rEnd;
-    const wide = wide0 && Z.kopf && Z.bild && Z.fakten;
-    const rBig = zLay.enclose ? OUT * zLay.sc * u : W * 0.44;   // hinter Sarah & Sascha so groß wie im Wissen-Kopf
+    const st = Z.ziel.getBoundingClientRect(), rFin = zLay.rFin;
+    const zx = st.left + st.width / 2, zy = st.top + st.height / 2 + kopf() / 2 * zLay.sc * u;   // Ankunft: Ring samt Fassung mittig auf der Bühne
+    const wide = wide0 && Z.kopf && Z.bild;   // Kennzahlen/Stimmen optional (sind derzeit nicht in „Wir“)
+    const rBig = zLay.rBig;                                   // hinter Sarah & Sascha sehr groß
     // bleibt groß hinter den beiden, bis die Oberkante des Bildes an die Kopfzeile stößt – dann wandert er weiter
     const headB = root.querySelector('.top')?.getBoundingClientRect().bottom || top0;
     const bildWeg = b => doc(b.top) + top0 - headB;
@@ -684,22 +688,25 @@ export function startRingReise(root, opts = {}) {
       // fällt der Ring von der Statement-Kante herunter – die Landung ist also immer zu sehen
       // Mobil (frueh): Der Text ist einspaltig und lang – dort fällt der Ring spätestens, wenn die Statement-Unterkante bei 65 % der Höhe steht
       const sT = Math.min(doc(ly) - vh * 0.9, doc(tT) - vh * 0.2, frueh ? doc(sr.bottom) - vh * 0.65 : Infinity);
-      add(hx, sr.bottom - rH - rem, 0, rH, 0, { spin: 0, sFix: sT });                                     // wartet links im Statement (verdeckt)
+      // wartet links im Statement (verdeckt). Nach einem Auftritt (Wahl unter dem Statement) liegt er sichtbar direkt darunter –
+      // dort ist Platz, weil die Textspalte bis zum Fall verborgen ist – und fällt von da aus
+      add(hx, AUF.an ? sr.bottom + rH + rem * 0.5 : sr.bottom - rH - rem, 0, rH, 0, { spin: AUF.an ? Z_TOP : 0, sFix: sT });
       const secT = doc(Z.kopf.closest('section').getBoundingClientRect().top);                           // Section oben am Bildschirmrand
       add(hx, ly, 0, rH, -TAU, { fall: true, top: 1.2, bild0: true, sFix: Math.max(sT + vh * 0.05, secT) });   // fällt, dreht sich, landet unter der letzten Zeile mit der Fassung oben – bleibt dort, bis die Section oben ankommt
       yawOff = -TAU;
     }
     if (!reduce) {
       if (wide) {
-        const b = Z.bild.getBoundingClientRect(), h = Z.kopf.getBoundingClientRect(), fk = Z.fakten.getBoundingClientRect();
-        const lineY = Z.fakten.firstElementChild.getBoundingClientRect().bottom - 0.5;   // Linie unter den Kennzahlen = Boden
+        const b = Z.bild.getBoundingClientRect();
         const r1 = Math.min(9 * rem, b.width * 0.24), rS = 2.25 * rem, bx = b.left + b.width / 2;
         textWeg(6 * rem, 0.42);
         add(bx, b.top + b.height * 0.5, 1, rBig, -Math.PI, { top: 1.2, bild1: true, tempo: 0.3, sMin: bildGanz(b) });   // schräg direkt hinter die beiden (zügig): sehr groß, Diamant oben, sie blenden dabei auf
         add(bx, b.top + b.height * 0.5, 1, rBig, -TAU, { halt: true, sFix: bildWeg(b) });        // dreht sich groß hinter ihnen (nur um die Hochachse, Diamant bleibt oben)
         add(b.left, b.top + b.height * 0.74, 1, r1 * 0.45, -TAU, { dSpin: 1, tempo: 0.3 });    // links neben den beiden (zügig)
-        add(fk.left, lineY - rS, 1, rS, -TAU, { dSpin: 0.8, roll0: 'f', tempo: 0.3 });         // Anfang der Linie (zügig)
-        add(fk.right, lineY - rS, 1, rS, -TAU, { lin: true, roll: 'f', tempo: 0.6 });         // rollt nach rechts, Kennzahlen erscheinen
+        if (Z.fakten) { const fk = Z.fakten.getBoundingClientRect();
+          const lineY = Z.fakten.firstElementChild.getBoundingClientRect().bottom - 0.5;   // Linie unter den Kennzahlen = Boden
+          add(fk.left, lineY - rS, 1, rS, -TAU, { dSpin: 0.8, roll0: 'f', tempo: 0.3 });       // Anfang der Linie (zügig)
+          add(fk.right, lineY - rS, 1, rS, -TAU, { lin: true, roll: 'f', tempo: 0.6 }); }     // rollt nach rechts, Kennzahlen erscheinen
         if (Z.stimmen) { const v = Z.stimmen.getBoundingClientRect(), vx = v.left + v.width / 2;
           add(vx, v.top - rS * 1.5, 0.3, rS, -TAU, { dSpin: -1 });                           // über der Mitte zwischen den Stimmen
           add(vx, v.bottom + rS, 0.6, rS, -Math.PI, { dSpin: -2 }); }                        // fällt senkrecht hindurch, dreht sich dabei
@@ -707,10 +714,10 @@ export function startRingReise(root, opts = {}) {
         // Mobil/Tablet (einspaltig): gleiche Idee – Text freilegen, hinter den beiden durch, auf den Linien rollen
         const rM = zLay.rM, rS = 1.5 * rem, rg = document.createRange();
         if (Z.kopf && FREI.h.length) textWeg(rM, 0.45, true);
-        else add(W / 2, sr.bottom - rM - rem, 0.62, rM, 0, { spin: 0 });
+        else add(W / 2, AUF.an ? sr.bottom + rM + rem * 0.5 : sr.bottom - rM - rem, 0.62, rM, 0, { spin: 0 });
         if (Z.bild) { const b = Z.bild.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height * 0.42;
           add(bx, by, 1, rBig, -Math.PI, { top: 1.2, bild1: true, tempo: 0.3, sMin: bildGanz(b) });         // schräg direkt mittig hinter die beiden (zügig): sehr groß, Diamant oben, sie blenden dabei auf
-          add(bx, by, 1, rBig, -TAU, { halt: true, sFix: bildWeg(b) }); }                     // dreht sich groß hinter ihnen (nur um die Hochachse, Diamant bleibt oben)
+          add(bx, by, 1, rBig, -TAU, { halt: true, sFix: bildWeg(b), notiz: true }); }        // dreht sich groß hinter ihnen (nur um die Hochachse, Diamant bleibt oben); danach ziehen die Notizen durch ihn hindurch
         // Kennzahlen stehen mobil untereinander, links frei (Spur des Rings): Er fährt links an ihnen hinunter, dreht sich dabei und legt sie
         // von oben frei (wie die Textspalte beim Fall); er bleibt dabei etwa auf gleicher Bildschirmhöhe, die Kennzahlen ziehen an ihm vorbei
         if (Z.fakten) { const fk = Z.fakten.getBoundingClientRect(), fx = fk.left + rS;
@@ -724,11 +731,9 @@ export function startRingReise(root, opts = {}) {
         else if (sti.length) { const v = Z.stimmen.getBoundingClientRect(); add(W / 2, v.top + v.height / 2, 0.5, rS, -TAU, { dSpin: -1 }); }
       }
     }
-    // Ziel: groß um den Kopf (Fassung oben) – oder klein über der Eyebrow
-    // spätestens fertig, wenn die Namen unter den Statements („Sarah/Sascha Vollgold“) oben am Bildschirmrand sind
-    const caps = Z.stimmen ? [...Z.stimmen.querySelectorAll('figcaption')] : [], sMax = caps.length ? doc(Math.max(...caps.map(c => c.getBoundingClientRect().top))) : undefined;
-    if (zLay.enclose) add(t.cx, t.cy, 0.5, rFin, 0, { fin: true, sMax });
-    else add(W / 2, t.y0 - rem - rFin, 0.42, rFin, 0, { fin: true, sMax });
+    // Ziel: mittig auf der Garantie-Bühne (Fassung oben) – spätestens, wenn die Section bündig unter der Kopfzeile steht
+    const sAn = doc(Z.ziel.closest('section').getBoundingClientRect().top) + top0 - headB;
+    add(zx, zy, 0.5, rFin, 0, { fin: true, sMax: sAn });
     // Scrollposition je Wegpunkt; Drehung: Rollen exakt aus der Strecke (Abrollen ohne Rutschen), am Ende Fassung nach oben
     K.forEach((k, i) => {
       // nie springen: jede Strecke bekommt Scrollweg im Verhältnis zu ihrer Länge (im Mittel höchstens ~1,8 px Weg je px Scrollen; feste Zeitpunkte sFix ausgenommen), mindestens 10 % Bildschirmhöhe
@@ -752,10 +757,14 @@ export function startRingReise(root, opts = {}) {
     if (import.meta.env && import.meta.env.DEV) window.__rrK = K;
     // Fall: startet einmal, sobald die Scrollposition erreicht ist, und läuft dann von selbst (FALL_MS); erst weit oberhalb wieder zurückgesetzt
     if (kf) { const now = performance.now();
-      if (FALL.t0 === null && y >= K[0].s) FALL.t0 = y > kf.s + vh * 0.5 ? now - FALL_MS : now;   // schon weit darüber hinaus (Sprung per Link) → gilt als gelandet
+      if (FALL.t0 === null && y >= K[0].s && !AUF.lauf) FALL.t0 = y > kf.s + vh * 0.5 ? now - FALL_MS : now;   // schon weit darüber hinaus (Sprung per Link) → gilt als gelandet
       else if (FALL.t0 !== null && y < K[0].s - vh * 0.8) FALL.t0 = null;
       FALL.p = FALL.t0 === null ? 0 : clamp((now - FALL.t0) / FALL_MS); } else FALL.p = 1;
-    if (reduce ? y < last.s - vh * 0.6 : y < K[0].s && !(kf && FALL.t0 !== null)) return null;
+    // vor: Ring wartet noch auf den Fall. Normal verdeckt hinter dem Statement (kein Ring). Nach einem Auftritt (Wahl unter dem Statement)
+    // bleibt er dort sichtbar liegen (park), sobald er ins Bild kommt – Statement + Wahl liegen dann unter dem Canvas (frame)
+    const vor = !reduce && y < K[0].s && !(kf && FALL.t0 !== null);
+    const park = vor && AUF.an && (AUF.lauf || K[0].y - y + top0 - K[0].r < top0 + vh);
+    if (reduce ? y < last.s - vh * 0.6 : vor && !park) return null;
     const yE = kf && FALL.p < 1 ? Math.min(y, kf.s - 0.5) : y;   // solange er fällt, wartet der restliche Weg
     let a = last, b = last, k = 0;
     for (let i = 0; i < K.length - 1; i++) if (yE < K[i + 1].s) { a = K[i]; b = K[i + 1]; k = clamp((yE - a.s) / (b.s - a.s)); break; }
@@ -763,11 +772,23 @@ export function startRingReise(root, opts = {}) {
     const e = b.fall ? k * k : b.lin ? k : k * k * (3 - 2 * k);   // Fall: Schwerkraft (immer schneller) · sonst weiche S-Kurve, kein Ruck beim Scrollen
     const px = lerp(a.x, b.x, e), r = lerp(a.r, b.r, e);
     let py = lerp(a.y, b.y, e) - y + top0;
-    if (!wide0 && !reduce) py = Math.min(py, top0 + vh - r - 0.75 * rem);   // mobil: nie unten aus dem Bild – wartet am unteren Rand, bis sein Ziel hochkommt
-    toWorld(px, py, _zw);
+    if (!wide0 && !reduce && !vor) py = Math.min(py, top0 + vh - r - 0.75 * rem);   // mobil: nie unten aus dem Bild – wartet am unteren Rand, bis sein Ziel hochkommt
+    // Garantie-Ansicht: greift erst kurz vor der Ankunft (beim Zurückscrollen löst er sich wieder daraus)
+    const an = reduce ? 1 : sstep(last.s - vh * 0.35, last.s, y);
+    let gx = px, gy = py, gr = r;
+    if (an > 0) {
+      const kr = GV.auf > 0 && karteEl() ? karteEl().getBoundingClientRect() : null;
+      const fy = kr ? (st.top + kr.top) / 2 - st.top - st.height / 2 + kopf() / 2 * zLay.sc * u : 0;   // Brennpunkt über der Karte (relativ zur Ankunft)
+      gx += (GV.dx * rFin) * an; gy += (GV.dy * rFin + fy * GV.auf) * an; gr *= 1 + (GV.k - 1) * an;
+    }
+    toWorld(gx, gy, _zw); ZS.px = { x: gx, y: gy, r: gr };
+    { const cx = (gx - st.left).toFixed(0) + 'px', cy = (gy - st.top).toFixed(0) + 'px';   // Ringmitte auf der Bühne → Maß der Ringgröße
+      if (Z.ziel._cx !== cx || Z.ziel._cy !== cy) { Z.ziel._cx = cx; Z.ziel._cy = cy; Z.ziel.style.setProperty('--ring-x', cx); Z.ziel.style.setProperty('--ring-y', cy); } }
     // Kennzahlen: vor dem Rollen verborgen, beim Rollen bis zur Ringmitte sichtbar, danach ganz
     // Freilegen: vor dem Ring verborgen · v0→v1: von oben bis zur Unterkante des Rings ({ y }) · roll0→roll: von links bis zur Ringmitte voll ({ x }) · danach ganz
     for (const g in FREI) if (ZS.frei[g] !== null) {
+      // Notizen (mobil): Der Ring wartet am unteren Rand, die Notizen scrollen von unten in ihn hinein und erscheinen ab seiner Unterkante
+      if (g === 'n') { ZS.frei.n = !K.some(q => q.notiz) || yE >= last.s ? null : { y: py + r }; continue; }
       if (!K.some(q => q.roll0 === g || q.v0 === g) && !(g === 'h' && kf)) { ZS.frei[g] = null; continue; }   // Gruppe ohne Weg (z. B. Statements am Desktop): sichtbar
       const v0 = K.find(q => q.v0 === g), v1 = K.find(q => q.v1 === g), r0 = K.find(q => q.roll0 === g), r1 = K.find(q => q.roll === g);
       if (g === 'h' && kf) ZS.frei[g] = FALL.t0 === null ? -1e5 : FALL.p < 1 ? { y: py + r } : null;   // Fall: Text erscheint bis zur Unterkante des Rings
@@ -777,19 +798,106 @@ export function startRingReise(root, opts = {}) {
     { const b0 = K.find(q => q.bild0), b1 = K.find(q => q.bild1);   // Sarah & Sascha: erscheinen, während der Ring hinter ihnen ankommt
       ZS.bild = reduce || !b0 || !b1 ? null : yE >= b1.s ? null : clamp((yE - b0.s) / (b1.s - b0.s));
       ZS.vorText = !reduce && !!b1 && yE < b1.s; }                // bis der Ring hinter Sarah & Sascha ist, liegt er vor der Textspalte (geschlossen golden, Text bleibt lesbar)
-    ZS.ziel = y >= last.s - vh * 0.2;                        // Schalter erscheint, kurz bevor der Ring ganz angekommen ist
-    return Object.assign(o, { zwei: true, x: _zw.x, y: _zw.y, sc: r / (OUT * u), yaw: lerp(a.yaw, b.yaw, e), tilt: 0, spin: lerp(a.spin, b.spin, e), rest: 0,
+    ZS.ziel = y >= last.s - vh * 0.2;
+    // Maß der Ringgröße nur, solange der Ring angekommen ist und ruhig in der Ringgrößen-Pose steht (sonst blendet es aus)
+    ZS.da = an > 0.98;                                       // angekommen → Headline und Garantie-Knöpfe erscheinen (GarantienRingSection)
+    ZS.mass = !ANH.ziel && an > 0.995 && Math.abs(GV.yaw) < 0.02 && Math.abs(GV.tilt) < 0.02 && Math.abs(GV.k - GV_K) < 0.005 && Math.abs(GV.dx) < 0.01;
+    // Ringgröße „atmet“: Steht der Ring im Maß, wird er langsam etwas größer und wieder kleiner (Größe anpassen) – Kreis und Linie
+    // des Maßes gehen mit (--ring-atm). Setzt weich ein; bei „Bewegung reduzieren“ steht er still.
+    { const now = performance.now();
+      if (!ZS.mass || reduce) ATM.t0 = null; else if (ATM.t0 === null) ATM.t0 = now;
+      const t = ATM.t0 === null ? 0 : (now - ATM.t0) / 1000;
+      ATM.k = 1 + ATM_A * Math.sin(t * TAU / ATM_P) * sstep(0, 1.2, t);
+      const v = ATM.k.toFixed(4); if (Z.ziel._atm !== v) { Z.ziel._atm = v; Z.ziel.style.setProperty('--ring-atm', v); } }
+    ZS.px.r *= ATM.k;
+    return Object.assign(o, { zwei: true, park, x: _zw.x, y: _zw.y, sc: gr * ATM.k / (OUT * u), yaw: lerp(a.yaw, b.yaw, e) + GV.yaw * an, tilt: GV.tilt * an, spin: lerp(a.spin, b.spin, e) + GV.spin * an, rest: 0,
       form: 1, pair: 0, s2: 0, p01: 0, p12: 0, sB: 0, sC: 0, zw: 1, zv: ZF.von, zn: ZF.nach, zt: ZF.t, track: 2, station: -1, exit: 0 });
   }
+  // Ring ↔ Anhänger tauschen (ziel: Anhänger zeigen?). Nicht im Bild oder „Bewegung reduzieren“: sofort
+  function anhaenger(ziel, sofort) {
+    if (ANH.ziel === ziel && !anhTw) return;
+    ANH.ziel = ziel; if (anhTw) { anhTw.kill(); anhTw = null; } zweiLayout();
+    if (sofort || reduce || !lastTg || !lastTg.zwei) { ANH.k = ziel ? 1 : 0; dirty = true; return; }
+    anhTw = gsap.to(ANH, { k: ziel ? 1 : 0, duration: 0.9, ease: 'none', onUpdate: () => { dirty = true; }, onComplete: () => { anhTw = null; } });
+  }
   function lieblingsring(id) {
-    const to = ZI.indexOf(id); if (to < 0 || (to === ZF.nach && ZF.t >= 1)) return;
+    if (id === 'anhaenger') { anhaenger(true); return; }
+    const to = ZI.indexOf(id); if (to < 0) return;
+    if (ANH.ziel || anhTw) {                                // vom Anhänger zurück: gleich in der neuen Ringform, die dann aufspringt
+      if (modTw) modTw.kill(); ZF.von = ZF.nach = to; ZF.t = 1; anhaenger(false); return;
+    }
+    if (to === ZF.nach && ZF.t >= 1) return;
     if (modTw) modTw.kill();
-    ZF.von = ZF.nach; ZF.nach = to; ZF.t = 0;
+    ZF.von = ZF.nach; ZF.nach = to; ZF.t = 0; zweiLayout();   // Größe auf der Garantie-Bühne hängt an der Form (Fassung)
     // Nicht im Bild oder „Bewegung reduzieren“: gleich in der neuen Form
     if (reduce || !lastTg || !lastTg.zwei) { ZF.von = to; ZF.t = 1; dirty = true; return; }
     modTw = gsap.to(ZF, { t: 1, duration: 1.5, ease: 'power1.inOut', onUpdate: () => { dirty = true; }, onComplete: () => { ZF.von = ZF.nach; } });
   }
 
+  /* Auftritt aus der Lieblingsstück-Wahl (LieblingsstueckSection, Event „rr-auftritt“): Das Icon wird zum 3D-Ring bzw. -Anhänger – gleiche Stelle,
+     gleiche Größe, Fassung oben –, wird kurz groß (dreht sich einmal um die Hochachse), rollt nach links an den Rand und geht dann in den
+     zweiten Auftritt über (wartet links unter der Wahl bzw. dort, wo er gerade ist). Zeitgesteuert, nicht am Scroll. Der Anhänger rollt dabei
+     wie eine Münze. „Bewegung reduzieren“: kein Auftritt. */
+  const AUF = { an: false, lauf: false, t0: null, el: null, id: null, roll: null };
+  const AUF_T = [450, 750, 1850, 2500];   // groß werden · kurz halten · rollen · übergeben (ms ab Klick)
+  const AUF_ICON = { ehering: [17, 10.5], steine: [18, 10], verlobung: [20, 9], kordel: [20, 9.3], memoire: [19, 9.6], anhaenger: [20, 9] };   // Mitte (y) + Außenradius im 32er-Raster von UiRingIcon
+  const wrapPi = a => a - Math.round(a / TAU) * TAU;
+  function iconOp(v) { if (AUF.el && AUF.el._o !== v) { AUF.el._o = v; AUF.el.style.opacity = v; } }
+  function auftritt(d) {
+    const anh = d && d.id === 'anhaenger', to = ZI.indexOf(d && d.id);
+    if (reduce || (to < 0 && !anh) || !d.icon || !Z.stmt || !zLay) return;
+    if (modTw) modTw.kill();
+    if (!anh) { ZF.von = ZF.nach = to; ZF.t = 1; }        // gleich in der neuen Form – das Icon wird zu genau diesem Stück
+    anhaenger(anh, true);
+    iconOp('');
+    Object.assign(AUF, { an: true, lauf: true, t0: performance.now(), el: d.icon, id: d.id, roll: null });
+    dirty = true;
+  }
+  function auftrittPose(live, o) {
+    if (!AUF.lauf) { iconOp(''); return live; }
+    const t = performance.now() - AUF.t0, [T1, T2, T3, T4] = AUF_T;
+    if (t >= T4 || !AUF.el.isConnected) { AUF.lauf = false; AUF.t0 = null; iconOp(''); return live; }
+    const rem = remPx(), u = ppu(), W = host.clientWidth, b = AUF.el.getBoundingClientRect(), [icy, ira] = AUF_ICON[AUF.id];
+    const c0x = b.left + b.width / 2, c0y = b.top + b.height * icy / 32, r0 = b.width * ira / 32;
+    const r1 = Math.max(r0 * 1.6, Math.min(W * 0.2, 5.5 * rem));        // kurz groß
+    const cy1 = c0y - (r1 - r0) * 0.35, ground = cy1 + r1;               // wächst etwas nach oben, rollt dann auf seiner Unterkante
+    const L = ZS.px;                                                     // Ziel: wo der Ring im zweiten Auftritt gerade ist
+    const r2 = L ? L.r : zLay.rM, xEnd = L ? L.x : (Z.kopf ? Z.kopf.getBoundingClientRect().left : rem * 1.25) + r2;
+    const rollA = (c0x - xEnd) / ((r1 + r2) / 2);                         // Abrollen ohne Rutschen (nach links: Drehung positiv)
+    const sEnd = live ? live.spin : Z_TOP + rollA, slip = wrapPi(sEnd - (Z_TOP + rollA));   // Rest, damit er in der Lage des Ziels ankommt (unsichtbar wenig)
+    let x, yy, r, yaw, spin;
+    if (t < T1) { const k = t / T1, e = 1 - Math.pow(1 - k, 3), g = 1 + 2.2 * Math.pow(1 - k, 2) * k;   // leicht über das Ziel hinaus (Federn)
+      r = r0 + (r1 - r0) * Math.min(g * e, 1.12); x = c0x; yy = lerp(c0y, cy1, e); yaw = -TAU * e; spin = Z_TOP; }
+    else if (t < T2) { r = r1; x = c0x; yy = cy1; yaw = 0; spin = Z_TOP; }
+    else { const k = clamp((t - T2) / (T3 - T2)), e = k * k * (3 - 2 * k);
+      r = lerp(r1, r2, e); x = lerp(c0x, xEnd, e); yy = ground - r; yaw = 0; spin = Z_TOP + rollA * e + slip * e; }
+    // Icon: verschwindet, sobald der Ring darauf steht, und kommt zurück, wenn er losrollt
+    iconOp(t < 120 ? (1 - t / 120).toFixed(2) : t < T2 ? '0' : t < T2 + 500 ? ((t - T2) / 500).toFixed(2) : '');
+    if (t >= T3 && L && live) {                                          // übergeben: weich in die Pose des zweiten Auftritts
+      const k = clamp((t - T3) / (T4 - T3)), e = k * k * (3 - 2 * k);
+      x = lerp(x, L.x, e); yy = lerp(yy, L.y, e); r = lerp(r, L.r, e);
+      yaw = lerp(yaw, wrapPi(live.yaw), e); spin = lerp(spin, spin + wrapPi(live.spin - spin), e);
+    }
+    toWorld(x, yy, _zw);
+    const base = live || { form: 1, pair: 0, s2: 0, p01: 0, p12: 0, sB: 0, sC: 0, zw: 1, zv: ZF.von, zn: ZF.nach, zt: ZF.t, track: 2, station: -1, exit: 0, rest: 0 };
+    return Object.assign(o, base, { zwei: true, auf: true, x: _zw.x, y: _zw.y, sc: r / (OUT * u), yaw, tilt: 0, spin });
+  }
+
+  /* Garantie-Ansicht wählen (null = Übersicht): Der Ring fährt weich in die neue Pose; in der Oberflächen-Ansicht dreht er sich dabei
+     langsamer weiter, damit das Licht über die Schiene läuft. „Bewegung reduzieren“: sofort in der Pose. */
+  function garantie(id) {
+    const to = { ...(GV_POSE[id] || GV_POSE.null) };
+    if (id === 'groesse') to.dy = -kopf() / 2 / OUT;   // Ringmitte (nicht Ring samt Fassung) in den Brennpunkt
+    if (id === 'groesse' && host.clientWidth < 64 * remPx()) to.auf = 1;   // mobil: Ring über die Karte (Brennpunkt zwischen Bühnen-Oberkante und Karte), sonst deckt er den Text zu
+    if (gvTw) gvTw.kill();
+    if (reduce) { Object.assign(GV, to); dirty = true; return; }
+    const { spin, ...rest } = to;
+    gvTw = gsap.timeline({ onUpdate: () => { dirty = true; } })
+      .to(GV, { ...rest, duration: 1.3, ease: 'power3.inOut' }, 0)
+      .to(GV, { spin, duration: id === 'oberflaeche' ? 3.2 : 1.3, ease: id === 'oberflaeche' ? 'power2.inOut' : 'power3.inOut' }, 0);
+  }
+
+  on(root, 'rr-auftritt', e => auftritt(e.detail));
   function buildAll() { writers.forEach(buildWriter); }
   /* Schreib-Effekt für das Mauve-Wort: Kontur zeichnet sich, Füllung folgt, Federspitze läuft mit */
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -1099,10 +1207,11 @@ export function startRingReise(root, opts = {}) {
   const FLOOR = -(R + T) - 0.01;
   function frame() {
     const tg = target(); lastTg = tg;
+    if (import.meta.env && import.meta.env.DEV) window.__rrTg = tg;   // nur Entwicklung: Ziel der Ringpose für Tests
     // zweiter Auftritt hängt 1:1 am Inhalt (kein Nachziehen); Wechsel springt (Ring ist dabei verdeckt). Liegt das Ziel plötzlich weit weg
     // (z. B. nach dem Fall weitergescrollt), gleitet er hin statt zu springen.
     const zGap = tg.zwei && zweiVor ? Math.hypot(tg.x - cur.x, tg.y - cur.y) + Math.abs(tg.sc - cur.sc) : 0;
-    const f = reduce ? 1 : tg.zwei || zweiVor ? (zGap > 0.35 ? 0.2 : 1) : 0.12; zweiVor = tg.zwei;
+    const f = reduce || tg.auf ? 1 : tg.zwei || zweiVor ? (zGap > 0.35 ? 0.2 : 1) : 0.12; zweiVor = tg.zwei;
     // Schreiben: Hero synchron zur Gravur, ruhige Sektionen während sie angedockt sind
     const y = scrollPos();
     const spOn = stepIntro(y);
@@ -1151,9 +1260,11 @@ export function startRingReise(root, opts = {}) {
         else if (X0 && X0.x !== undefined) { const r = el.getBoundingClientRect(), X = X0.x - r.left; if (X < r.width + 32) m = `linear-gradient(90deg,#000 ${(X - 32).toFixed(0)}px,transparent ${X.toFixed(0)}px)`; }
         if (el._m !== m) { el._m = m; el.style.webkitMaskImage = el.style.maskImage = m; }
       }); }
+    if (Z.stmt) { const z = tg.zwei && AUF.an ? '0' : ''; if (Z.stmt._z !== z) { Z.stmt._z = z; Z.stmt.style.zIndex = z; } }   // nach einem Auftritt: Statement + Wahl unter den Canvas, der Ring liegt sichtbar darauf
     { const z = ZS.vorText ? '0' : ''; FREI.h.forEach(el => { if (el._z !== z) { el._z = z; el.style.zIndex = z; } }); }   // Textspalte unter den Canvas (z-1) legen
+    if (Z.ziel) { const m = !!(tg.zwei && ZS.mass); if (Z.ziel._m !== m) { Z.ziel._m = m; Z.ziel.classList.toggle('mass-an', m); }
+      const d = !!(tg.zwei && ZS.da), sec = Z.ziel.closest('section'); if (sec && sec._da !== d) { sec._da = d; sec.classList.toggle('ring-da', d); } }
     if (Z.bild) { const v = ZS.bild === null ? '' : ZS.bild.toFixed(3); if (Z.bild._o !== v) { Z.bild._o = v; Z.bild.style.opacity = v; } }
-    if (modellEl && modellEl._on !== ZS.ziel) { modellEl._on = ZS.ziel; modellEl.classList.toggle('is-on', ZS.ziel); modellEl.inert = !ZS.ziel; }
     pose.rotation.set(cur.tilt, cur.yaw, 0, 'YXZ');
     // Drehen per Ziehen: beim Loslassen schwingt der Ring mit etwas Schwung weiter und federt in die Produktpose zurück
     const nowF = performance.now(), dF = Math.min(3, Math.max(0.5, (nowF - (lastF || nowF - 16.7)) / 16.7)); lastF = nowF;   // bildratenunabhängig (60/120 Hz)
@@ -1165,6 +1276,9 @@ export function startRingReise(root, opts = {}) {
       uB.position.z = base - c; spinG.position.z = -c; uG.position.z = c; uG.rotation.set(uT, uY, 0, 'YXZ'); }
     // zweiter Auftritt: Partnerring und klassischer Solitär sitzen auf derselben Mitte wie der Ehering (eine Form, Lieblingsring)
     if (tg.zwei) { uB.position.set(0, 0, 0); spinG.position.z = 0; uG.position.z = 0; } else uB.position.y = -(OUT - OUT2);
+    { const k = tg.zwei ? ANH.k : 0, sR = k < 0.5 ? 1 - ease(k * 2) : 0, sP = k > 0.5 ? backOut((k - 0.5) * 2) : 0;   // Ring schrumpft weg, Anhänger springt auf (und umgekehrt)
+      const r = Math.max(sR, 1e-3); if (ringG.scale.x !== r) { ringG.scale.setScalar(r); uB.scale.setScalar(r); }
+      ringG.visible = uB.visible = sR > 1e-3; pendZ.visible = sP > 1e-3; pendZ.scale.setScalar(Math.max(sP, 1e-3) * OUT / pivot.userData.rd); }
     pose.updateMatrixWorld(true); invA.copy(ringG.matrixWorld).invert(); inv2.copy(ring2G.matrixWorld).invert();
     { const pv = sh.pair * (1 - sh.p12); spin2G.getWorldPosition(_v); shadow2.position.set(_v.x, cur.y + FLOOR, _v.z); shadow2.visible = pv > 0.01; shadow2.material.opacity = Math.max(0, cur.rest * cur.rest) * pv; }
     spinG.getWorldPosition(_v2); shadow.position.set(_v2.x, cur.y + FLOOR, _v2.z);
@@ -1220,10 +1334,10 @@ export function startRingReise(root, opts = {}) {
   }
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { if (stopped) return; measure(); layout(); buildAll(); rafId = requestAnimationFrame(frame); });
   function destroy() {
-    stopped = true; cancelAnimationFrame(rafId); offs.forEach(f => f()); scrub.kill(); if (modTw) modTw.kill();
+    stopped = true; cancelAnimationFrame(rafId); offs.forEach(f => f()); scrub.kill(); if (modTw) modTw.kill(); if (gvTw) gvTw.kill(); if (anhTw) anhTw.kill();
     document.documentElement.classList.remove('rr-grab', 'rr-grabbing');
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; (Array.isArray(m) ? m : m ? [m] : []).forEach(x => { if (x.map) x.map.dispose(); x.dispose(); }); });
     renderer.dispose(); renderer.domElement.remove();
   }
-  return { destroy, lieblingsring };
+  return { destroy, lieblingsring, garantie };
 }

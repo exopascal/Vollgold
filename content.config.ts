@@ -43,6 +43,16 @@ const abschnitt = z.object({
   link: z.string().optional().describe('Linktext')
 })
 
+const fakten = z.array(z.object({
+  zahl: z.string().max(6).describe('Zahl oder kurzes Stichwort, z. B. "1955"'),
+  text: z.string().max(40).describe('Eine Zeile dazu')
+})).max(3).optional()
+const stimmen = z.array(z.object({
+  zitat: z.string().describe('Wörtlich, in der eigenen Sprache der Person – ohne Anführungszeichen (die setzt das Design)'),
+  name: z.string(),
+  rolle: z.string().optional().describe('z. B. "Goldschmiedemeisterin"')
+})).max(2).optional()
+
 export default defineContentConfig({
   collections: {
     pages: defineCollection({
@@ -66,19 +76,13 @@ export default defineContentConfig({
           statement: abschnitt.extend({
             bild: bild.optional().describe('Vollflächiges Hintergrundbild, eher dunkel – die Schrift steht hell darauf')
           }).optional().describe('Cinematic Statement unter „Unikate“: großer Satz auf Hintergrundbild'),
+          lieblingsstueck: abschnitt.optional().describe('Auswahl des Lieblingsstücks direkt unter dem Statement (Ringe + Kettenanhänger)'),
           info: abschnitt.extend({
             headline: z.string().describe('Zeilenumbrüche bleiben stehen (kurze Sätze untereinander). Ein Wort in *Sternchen* = kursiv/Mauve'),
             text: z.string().optional().describe('**Fett** = Kernaussage, dunkler gesetzt. Leerzeile = neuer Absatz'),
-            bild: bildMass.extend({ freigestellt: z.boolean().optional().describe('PNG mit transparentem Hintergrund: steht neben dem Text auf einer Fläche, Köpfe ragen heraus'), notizen: z.array(notiz).max(2).optional().describe('Höchstens zwei – Handschrift ist ein Highlight') }).optional(),
-            fakten: z.array(z.object({
-              zahl: z.string().max(6).describe('Zahl oder kurzes Stichwort, z. B. "1955"'),
-              text: z.string().max(40).describe('Eine Zeile dazu')
-            })).max(3).optional().describe('Bis zu drei Werkstattnotizen unter der Handschrift-Notiz (nur bei freigestelltem Bild)'),
-            stimmen: z.array(z.object({
-              zitat: z.string().describe('Wörtlich, in der eigenen Sprache der Person – ohne Anführungszeichen (die setzt das Design)'),
-              name: z.string(),
-              rolle: z.string().optional().describe('z. B. "Goldschmiedemeisterin"')
-            })).max(2).optional().describe('Statements, z. B. von Sarah und Sascha'),
+            bild: bildMass.extend({ freigestellt: z.boolean().optional().describe('PNG mit transparentem Hintergrund: steht neben dem Text auf einer Fläche, Köpfe ragen heraus'), notizen: z.array(notiz).max(3).optional().describe('Höchstens drei – Handschrift ist ein Highlight. Beim Freisteller trägt nur die erste den Pfeil, die weiteren stehen darunter') }).optional(),
+            fakten: fakten.describe('Bis zu drei Werkstattnotizen unter der Handschrift-Notiz (nur bei freigestelltem Bild)'),
+            stimmen: stimmen.describe('Statements, z. B. von Sarah und Sascha'),
             detail: z.object({
               notiz: z.string().optional().describe('Werkstattnotiz über dem Text (Mono, Gold), z. B. "CAD · Modell · Anprobe"'),
               text: z.string().optional().describe('**Fett** = Kernaussage. Leerzeile = neuer Absatz'),
@@ -86,6 +90,10 @@ export default defineContentConfig({
               bildKlein: bildMass.extend({ notiz: z.string().max(60).optional().describe('Handschrift-Notiz unter dem kleinen Bild') }).optional()
             }).optional().describe('Zweiter Block: Bild links, Text rechts')
           }).optional().describe('Info-Text mit Bild (unter dem Statement)'),
+          stimmen: z.object({
+            fakten: fakten.describe('Bis zu drei Kennzahlen'),
+            stimmen: stimmen.describe('Statements, z. B. von Sarah und Sascha')
+          }).optional().describe('Kennzahlen und Statements (Startseite, vorerst am Ende geparkt)'),
           highlights: abschnitt.extend({
             items: z.array(z.object({
               text: z.string().describe('Kurzer Satz auf der Karte (2–3 Zeilen). *Wort* = kursiv/Mauve – sparsam, max. 1× pro Ansicht'),
@@ -98,6 +106,7 @@ export default defineContentConfig({
             headline: z.string().describe('Satz unter dem Wortspiel'),
             items: z.array(z.object({
               titel: z.string().describe('Name der Garantie – Wortlaut nicht kürzen'),
+              kurz: z.string().max(14).optional().describe('Kurzname auf dem Knopf unter dem Ring (Startseite), z. B. "Ringgröße"'),
               text: z.string().describe('Versprechen – Wortlaut laut Styleguide nicht kürzen'),
               bild: bild,
               video: property(z.string().optional()).editor({ input: 'media' }).describe('Optionales kurzes Video (MP4, stumm), läuft bei Hover')

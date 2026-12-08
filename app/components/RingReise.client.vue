@@ -1,10 +1,12 @@
 <!-- 3D-Ebene der Startseite. Läuft nur im Browser (.client). Three.js + GSAP werden erst hier nachgeladen.
      Erwartet als `root` den Container mit den Sections (Klassen siehe lib/ringReise.js).
-     Lieblingsring (useLieblingsring): bestimmt die Form des Rings im zweiten Auftritt (unter dem Statement bis „Gut zu wissen“). -->
+     Lieblingsring (useLieblingsring): bestimmt die Form des Rings (bzw. den Anhänger) im zweiten Auftritt (unter dem Statement bis auf die Garantie-Bühne).
+     Garantie-Ansicht (useGarantieAnsicht): fährt den Ring auf der Garantie-Bühne in die Nahansicht der gewählten Garantie. -->
 <script setup lang="ts">
 const props = defineProps<{ root: HTMLElement | null }>()
 const { id: lieblingsring } = useLieblingsring()
-let reise: { destroy: () => void, lieblingsring: (id: string) => void } | null = null
+const ansicht = useGarantieAnsicht()
+let reise: { destroy: () => void, lieblingsring: (id: string) => void, garantie: (id: string | null) => void } | null = null
 
 onMounted(async () => {
   await nextTick()
@@ -13,6 +15,7 @@ onMounted(async () => {
   reise = startRingReise(props.root, { hdri: '/hdri/studio.exr', lieblingsring: lieblingsring.value })
 })
 watch(lieblingsring, id => reise?.lieblingsring(id))
+watch(ansicht, id => reise?.garantie(id))
 onBeforeUnmount(() => { reise?.destroy(); reise = null })
 </script>
 

@@ -1,6 +1,6 @@
 // Lieblingsring („Lieblingsstück“ im Text, da auch der Anhänger wählbar ist): welches Schmuckstück „deins“ ist. Steuert das Icon in der Kopfzeile, den Ring im Seitenübergang (lib/ringDreh.js)
 // und den Ring unter „Gold erinnert sich an alles“ (zweiter Auftritt in lib/ringReise.js).
-// Gewählt wird im Mega-Menü der Kopfzeile (LieblingsringMenue.vue) und über den Schalter in „Gut zu wissen“.
+// Gewählt wird im Mega-Menü der Kopfzeile (LieblingsringMenue.vue) und – wo „Gut zu wissen“ als Ring-Bühne läuft – über dessen Schalter (Startseite derzeit nicht).
 // Gespeichert im localStorage (rein funktional, kein Tracking → keine Einwilligung nötig). Gelesen erst nach der Hydration, sonst passt das Server-HTML nicht.
 export const LIEBLINGSRINGE = [
   { id: 'ehering', name: 'Ehering klassisch', kurz: 'Ehering', ring: true },
@@ -8,8 +8,8 @@ export const LIEBLINGSRINGE = [
   { id: 'verlobung', name: 'Verlobungsring', kurz: 'Verlobungsring', ring: true },
   { id: 'kordel', name: 'Kordelring', kurz: 'Kordelring', ring: true },
   { id: 'memoire', name: 'Memoire-Ring', kurz: 'Memoire', ring: true },
-  // Der Schiebeanhänger aus „Unikate“: im Seitenübergang zu sehen. Der Ring unter dem Statement bleibt ein Ring (er rollt und umschließt Text) –
-  // ist der Anhänger gewählt, behält er die zuletzt gewählte Ringform (Standard: Ehering).
+  // Der Schiebeanhänger aus „Unikate“: im Seitenübergang und im zweiten Auftritt der Ring-Reise (Scheibe ohne Kette, rollt wie eine Münze).
+  // ring: false = kann keinen Kopf umschließen (Wissen-Schalter bietet ihn darum nicht an).
   { id: 'anhaenger', name: 'Kettenanhänger', kurz: 'Anhänger', ring: false }
 ] as const
 

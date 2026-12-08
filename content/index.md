@@ -38,6 +38,10 @@ abschnitte:
       src: /img/ehering-anstecken-ringwechsel-brautpaar.jpg
       alt: Ein Brautpaar steckt sich gegenseitig die goldenen Eheringe an
       position: 50% 50%
+  lieblingsstueck:
+    eyebrow: Dein Lieblingsstück
+    headline: Für was interessierst du dich *aktuell*?
+    text: Wähl dein Stück – es begleitet dich über die Startseite und beim Seitenwechsel.
   info:
     eyebrow: Sarah & Sascha Vollgold
     headline: |-
@@ -58,6 +62,11 @@ abschnitte:
             Familienbetrieb
             seit drei Generationen
           seite: links
+        - text: 2 Goldschmieden
+          seite: links
+        - text: 3 Garantien
+          seite: links
+  stimmen:
     fakten:
       - zahl: '1955'
         text: Opa Rudi gründet die Werkstatt
@@ -77,21 +86,24 @@ abschnitte:
       - Vertrauen
       - gold
     eyebrow: Dafür steht unsere Familientradition
-    headline: 3 Garantien für lebenslange Freude an euren Ringen.
+    headline: 3 Garantien für *lebenslange* Freude an euren Ringen.
     items:
       - titel: Ringgrößen-Garantie
+        kurz: Ringgröße
         text: Wir garantieren, dass eure Ringe ein Leben lang passen. Ändert sich eure Ringgröße, passen wir den Ring kostenlos an.
         bild:
           src: /img/blog/ehering-galerie-1.jpg
           alt: Zwei Eheringe aus Weißgold mit gelbgoldener Kante stehen auf einem Stück Holz vor Lavendel und Blüten
           position: 50% 60%
       - titel: Fassungs-Garantie
+        kurz: Fassung
         text: Wir garantieren, dass die Fassung hält und eure Steine fest sitzen – ein Leben lang.
         bild:
           src: /img/blog/ehering-galerie-3.jpg
           alt: Gelbgoldene Eheringe mit Hammerschlag-Struktur und Solitär auf rauem Holz
           position: 55% 60%
       - titel: Oberflächen-Garantie
+        kurz: Oberfläche
         text: Wir garantieren, dass die Oberflächenqualität bestehen bleibt. Wir arbeiten kostenlos auf, reinigen und wechseln.
         bild:
           src: /img/blog/ehering-galerie-2.jpg

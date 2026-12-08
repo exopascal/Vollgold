@@ -5,9 +5,7 @@
      Fokus verlässt das Menü → zu (Esc gibt den Fokus an den Button zurück). Ringe als Buttons mit aria-pressed.
      Liegt im <header> (position: fixed) → das Paneel hängt mit absolute/top-full direkt unter der Kopfzeile. -->
 <script setup lang="ts">
-import type { LieblingsringId } from '~/composables/useLieblingsring'
-
-const { id, ring, waehlen } = useLieblingsring()
+const { id, ring } = useLieblingsring()
 const offen = ref(false)
 const btn = ref<HTMLButtonElement>()
 const wurzel = ref<HTMLElement>()
@@ -24,14 +22,7 @@ function schliessen(fokusZurueck = false) {
   offen.value = false
   if (fokusZurueck) btn.value?.focus()
 }
-// Trennstellen für schmale Kacheln (weiches Trennzeichen): „Verlobungs-ring“, „Ketten-anhänger“ statt automatisch mitten im Wort
-const trennen = (name: string) => name.replace('Verlobungsring', 'Verlobungs\u00ADring').replace('Kettenanhänger', 'Ketten\u00ADanhänger')
 const umschalten = () => (offen.value ? schliessen() : oeffnen())
-
-function auswaehlen(neu: LieblingsringId) {
-  waehlen(neu)
-  schliessen(true)
-}
 
 // Klick daneben oder Fokus wandert aus dem Menü (Tab) → zu
 function draussen(e: Event) {
@@ -84,19 +75,7 @@ watch(() => route.fullPath, () => schliessen())
             <p class="max-w-[26rem] text-small text-muted">Wähl dein Stück – es begleitet dich beim Seitenwechsel und über die Startseite.</p>
           </div>
           <!-- Bis xl: zwei Dreierreihen übereinander, alles ohne Scrollen sichtbar. Ab xl (1024px) sechs Spalten in einer Reihe; ab 90rem steht der Text links daneben (vorher reicht die Breite für „Kettenanhänger“ nicht). -->
-          <ul class="grid grid-cols-3 gap-x-1 gap-y-vg-xs px-3 md:gap-x-vg-xs md:px-0 xl:grid-cols-6">
-            <li v-for="r in LIEBLINGSRINGE" :key="r.id">
-              <button
-                type="button"
-                class="goldlinie group grid w-full cursor-pointer justify-items-center gap-vg-xs rounded px-1 pt-vg-xs pb-vg-s text-muted md:px-2 md:pt-vg-s transition-colors duration-300 hover:bg-mauve-100 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:bg-position-[0_100%] aria-pressed:bg-size-[100%_2px] aria-pressed:text-ink"
-                :aria-pressed="r.id === id"
-                @click="auswaehlen(r.id)"
-              >
-                <UiRingIcon :typ="r.id" class="size-14 text-ink transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none md:size-20" />
-                <span class="text-spec leading-tight tracking-[.06em] uppercase hyphens-manual md:tracking-[.08em]">{{ trennen(r.name) }}</span>
-              </button>
-            </li>
-          </ul>
+          <UiLieblingsstueckWahl class="px-3 md:px-0" @gewaehlt="schliessen(true)" />
         </div>
       </div>
     </Transition>

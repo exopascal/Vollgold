@@ -8,7 +8,7 @@
      z-2 + Hintergrund: liegt über dem fixen 3D-Canvas der Ring-Reise.
      ringBuehne (Startseite): Section ohne eigene Ebene und ohne Hintergrund (Seitengrund = Quarz), damit der Ring der zweiten Etappe
      (lib/ringReise.js) durch sie wandert: Text und Personen (PNG) liegen über dem Ring (z-2), die quarzgraue Fläche darunter.
-     Hooks: data-rr="kopf" | "bild" | "fakten" | "stimmen", data-rr="text" (Textspalte) und [data-rr-frei] (Kennzahlen) = Text, den der fahrende Ring freilegt. -->
+     Hooks: data-rr="kopf" | "bild" | "fakten" | "stimmen" | "notiz" (Handschrift unter dem Freisteller, mobil vom Ring freigelegt), data-rr="text" (Textspalte) und [data-rr-frei] (Kennzahlen) = Text, den der fahrende Ring freilegt. -->
 <script setup lang="ts">
 type Bild = { src: string, alt: string, position?: string, breite?: number, hoehe?: number, freigestellt?: boolean }
 type Notiz = { text: string, seite?: 'links' | 'rechts' }
@@ -59,17 +59,21 @@ const absaetze = (t?: string) => (t || '').split(/\n\s*\n/).map(a => a.trim()).f
         </figure>
       </div>
       <!-- Notiz (Handschrift, Pfeil zum Bild) + Werkstattnotizen: links unter dem Text, unten bündig mit dem Bild. Mobil unter dem Bild. -->
+      <!-- Mehrere Notizen: nur die erste trägt den Pfeil zum Bild, die weiteren stehen eng darunter (gleiche Handschrift) -->
       <div class="relative z-2 grid gap-vg-l lg:col-span-5 lg:row-start-3 lg:self-end lg:pb-vg-l">
+        <div v-if="text!.bild!.notizen?.length" class="grid gap-vg-xs">
         <p
           v-for="(n, i) in text!.bild!.notizen || []" :key="i"
+          :data-rr="ringBuehne ? 'notiz' : undefined"
           class="notiz flex flex-col items-center text-center lg:flex-row lg:items-end lg:justify-end lg:gap-vg-xs lg:text-right"
         >
-          <svg class="pfeil size-10 shrink-0 lg:order-last" viewBox="0 0 40 40" aria-hidden="true">
+          <svg v-if="i === 0" class="pfeil size-10 shrink-0 lg:order-last" viewBox="0 0 40 40" aria-hidden="true">
             <path class="max-lg:hidden" d="M6 6c4 10 12 19 26 24" /><path class="max-lg:hidden" d="M24 33l9-3-4-8" />
             <path class="lg:hidden" d="M20 36c-6-8-6-19 0-30" /><path class="lg:hidden" d="M13 12l7-7 6 8" />
           </svg>
-          <span class="whitespace-pre-line">{{ n.text }}</span>
+          <span class="whitespace-pre-line" :class="{ 'lg:mr-[3rem]': i > 0 }">{{ n.text }}</span>
         </p>
+        </div>
         <!-- Linie unter jedem Fakt: auf ihr rollt der Ring (Startseite, ab lg). Mobil untereinander, links eine freie Spur: dort fährt der Ring an ihnen hinunter -->
         <ul v-if="text?.fakten?.length" data-rr="fakten" class="auf grid gap-vg-m pl-[3.75rem] lg:mt-vg-l lg:grid-cols-3 lg:gap-vg-s lg:pl-0">
           <li v-for="(f, i) in text.fakten" :key="i" class="grid content-start gap-vg-xs border-b border-hairline pb-vg-s">

@@ -1,5 +1,5 @@
 <!-- Cinematic Statement unter „Unikate“ (Trenner, 45vh hoch, wächst mit dem Text): ein großer Satz auf vollflächigem Hintergrundbild. Texte + Bild: content/index.md → abschnitte.statement.
-     Kein .rr-pin: läuft unabhängig von lib/ringReise.js. z-2 liegt über dem 3D-Canvas (z-1) – der Anhänger aus „Unikate“ zieht dahinter weg.
+     Kein .rr-pin: läuft unabhängig von lib/ringReise.js (data-rr="statement" sitzt in index.vue auf dem Wrapper mit der Lieblingsstück-Wahl). z-2 liegt über dem 3D-Canvas (z-1) – der Anhänger aus „Unikate“ zieht dahinter weg.
      werktisch = dunkle Farbrollen (helle Schrift, helles Mauve). Bewegung nur per CSS-Scroll-Timeline (statement-zoom/-auf in main.css):
      Bild zoomt beim Hereinscrollen von 1.12 auf 1, der Text blendet auf. Ohne Unterstützung oder bei „Bewegung reduzieren“ steht alles sofort da. -->
 <script setup lang="ts">
@@ -7,7 +7,7 @@ defineProps<{ text?: { eyebrow?: string, headline: string, text?: string, bild?:
 </script>
 
 <template>
-  <section data-rr="statement" class="werktisch relative z-2 grid min-h-[45vh] place-items-center overflow-clip bg-(--sec) px-5 py-16 text-center md:px-rahmen" aria-labelledby="statement-h">
+  <section class="werktisch relative z-2 grid min-h-[45vh] place-items-center overflow-clip bg-(--sec) px-5 py-16 text-center md:px-rahmen" aria-labelledby="statement-h">
     <img
       v-if="text?.bild?.src"
       class="statement-zoom absolute inset-0 size-full object-cover"

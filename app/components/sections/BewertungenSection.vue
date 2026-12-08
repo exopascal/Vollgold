@@ -1,7 +1,7 @@
 <!-- Google-Bewertungen unter dem Hero (ersetzt das Laufband): Gesamtwertung beider Standorte + bis zu drei markante Auszüge,
      jeder mit Link zur vollständigen Bewertung auf Google. Daten: content/bewertungen/*.yml und content/google.yml.
      Echtheit: Ein Auszug ohne Google-Link erscheint nur lokal (npm run dev, mit „Dummy“-Marke) – auf der Live-Seite nie.
-     Hinweis nach § 5b UWG (Auswahl, keine Prüfung) steht klein unter den Auszügen – Wortlaut vor dem Livegang rechtlich bestätigen.
+     Hinweis nach § 5b UWG (Auswahl, keine Prüfung) auf Wunsch entfernt – muss vor dem Livegang an anderer Stelle stehen (z. B. verlinkt), rechtlich klären.
      Farben: hell (Quarz, Schrift Schiefer) – Primärflächen bleiben hell. Gold nur als Material (Anführungszeichen, Sterne), Mauve als ein Wort in der Headline. -->
 <script setup lang="ts">
 type Bewertung = { id: string, auszug: string, name: string, standort: 'burgdorf' | 'burgwedel', sterne: number, datum: string | Date, link?: string, freigabe?: boolean }
@@ -75,9 +75,5 @@ const monat = (d: string | Date) => new Date(d).toLocaleDateString('de-DE', { mo
         </figure>
       </li>
     </ul>
-
-    <p class="mt-vg-l max-w-[48rem] text-[.8rem] leading-normal text-muted">
-      Ausgewählte Auszüge aus unseren Google-Bewertungen, ungekürzt auf Google nachzulesen. Wir prüfen nicht, ob die Bewertungen von Personen stammen, die bei uns gekauft haben.
-    </p>
   </section>
 </template>
