@@ -1,0 +1,18 @@
+/* Schriften für den Vergleich im Styleguide (utils/typoAlternativen.ts). Lokal per Fontsource, keine Verbindung zu Google.
+   Wird nur auf /styleguide und beim Schrift-Test geladen – Schriftdateien lädt der Browser erst, wenn sie wirklich verwendet werden. */
+@import "@fontsource/cormorant-garamond/400.css";
+@import "@fontsource/cormorant-garamond/400-italic.css";
+@import "@fontsource/jost/400.css";
+@import "@fontsource/jost/600.css";
+@import "@fontsource/eb-garamond/400.css";
+@import "@fontsource/eb-garamond/400-italic.css";
+@import "@fontsource/bricolage-grotesque/400.css";
+@import "@fontsource/bricolage-grotesque/600.css";
+@import "@fontsource-variable/fraunces/full.css";
+@import "@fontsource-variable/fraunces/full-italic.css";
+@import "@fontsource/dm-sans/400.css";
+@import "@fontsource/dm-sans/600.css";
+@import "@fontsource/newsreader/400.css";
+@import "@fontsource/newsreader/400-italic.css";
+@import "@fontsource/hanken-grotesk/400.css";
+@import "@fontsource/hanken-grotesk/600.css";
