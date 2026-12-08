@@ -8,8 +8,8 @@ const metals = [
   { id: 'weiss', name: 'Weißgold', c1: '#fbfaf6', c2: '#c9c5bb' },
   { id: 'platin', name: 'Platin', c1: '#eef0f1', c2: '#9da2a6' }
 ]
-// Mobil: Auswahlring bündig mit dem Text (1.25rem); top setzt ringReise.js
-const floating = 'absolute top-22 left-[.6875rem] md:left-1/2 '
+// Mobil: steht im Fluss der Sortiment-Spalte, Auswahlring bündig mit dem Text (1.25rem). Desktop: absolut, top/left setzt ringReise.js
+const floating = 'relative self-start ml-[.6875rem] md:absolute md:top-22 md:left-1/2 md:ml-0 '
   + 'invisible -translate-y-2 opacity-0 [transition:opacity_.5s,translate_.5s,visibility_0s_.5s] '
   + 'on:visible on:translate-y-0 on:opacity-100 on:[transition:opacity_.5s,translate_.5s,visibility_0s] '
   + 'motion-reduce:translate-y-0 motion-reduce:[transition:none] motion-reduce:on:[transition:none]'

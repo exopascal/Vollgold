@@ -553,7 +553,7 @@ export function startRingReise(root, opts = {}) {
     const y = scrollPos(), wide = !narrow();
     const stX = wide ? LAY.left + 0.86 : 0, PX = wide ? 0.16 : 0.61, PS = wide ? PX * 1.75 : 0.84,   // mobil: PX so, dass das Paar optisch mittig steht (Partnerring wirkt durch die Perspektive größer)
       baseY = wide ? 0 : (LAY.y ?? 0.9), offX = -(wide ? 9 : 5);
-    const o = { x: offX, y: baseY, yaw: 0, tilt: 0, spin: 0, rest: 0, sc: 1, zwei: false, form: 1, amb: 1, pair: 0, p01: 0, p12: 0, s2: 0, sB: 0, sC: 0, zw: 0, zv: 0, zn: 0, zt: 1, track: 0, station: -1, exit: 0 };
+    const o = { x: offX, y: baseY, yaw: 0, tilt: 0, spin: 0, rest: 0, sc: wide ? 1 : LAY.sc, zwei: false, form: 1, amb: 1, pair: 0, p01: 0, p12: 0, s2: 0, sB: 0, sC: 0, zw: 0, zv: 0, zn: 0, zt: 1, track: 0, station: -1, exit: 0 };
     const { hs } = G, vh = viewH();
     const cl = G.claim, formY = wide ? -0.15 : (LAY.formY ?? 0.55);   // mobil: Mitte zwischen Kopfzeile und sichtbarer Unterkante (mobileStack)
     // Tablet: Die Kamera steht fürs Sortiment weiter weg (wenig Platz neben dem Text) – im Typo-Satz den Ring so weit vergrößern, dass er wirkt wie am Desktop
@@ -566,7 +566,7 @@ export function startRingReise(root, opts = {}) {
     }
     if (y < hs.top) {                                      // 1 · fertiger Ring dreht sich frontal und rollt ins Sortiment
       const k = clamp((y - cl.end) / Math.max(1, hs.top - cl.end)), e = ease(k);
-      Object.assign(o, { x: 0, y: lerp(formY, baseY, e), sc: lerp(formSc, 1, e), yaw: lerp(YAW, 0, ease(clamp(k * 2.5))), spin: -TURN * e, rest: 1, form: 1, pair: seg(k, 0.12, 0.95) });   // beim Rollen entsteht der Partnerring
+      Object.assign(o, { x: 0, y: lerp(formY, baseY, e), sc: lerp(formSc, o.sc, e), yaw: lerp(YAW, 0, ease(clamp(k * 2.5))), spin: -TURN * e, rest: 1, form: 1, pair: seg(k, 0.12, 0.95) });   // beim Rollen entsteht der Partnerring
       return o;
     }
     if (y <= hs.end) {                                     // 3 · Sortiment, horizontal: 3 Stationen
@@ -585,7 +585,7 @@ export function startRingReise(root, opts = {}) {
       o.track = s === 0 ? 0 : (s - 1) + roll;
       o.spin = -TURN * rolled;                             // rollt nach rechts: eine Umdrehung je Station
       const pose = ease(clamp(turn)); o.yaw = lerp(0, YAW, pose);
-      o.x = [stX - PX, stX - PS, stX][s] * pose;           // rollt genau mittig (Desktop wie mobil), an seinen Platz gleitet der Ring erst mit der Drehung in die Produktpose
+      o.x = [stX - PX * o.sc, stX - PS * o.sc, stX][s] * pose;           // rollt genau mittig (Desktop wie mobil), an seinen Platz gleitet der Ring erst mit der Drehung in die Produktpose
       if (s === 2) {                                       // Ende der letzten Station: Unikat dreht sich frontal und rollt schon nach rechts los
         const ex = ease(seg(q, 0.8, 1)); o.exit = seg(q, 0.8, 1);
         o.x += ex * EXIT1; o.spin -= ex * EXIT1 / OUT; o.yaw *= 1 - ease(seg(q, 0.8, 0.9));
@@ -1115,7 +1115,7 @@ export function startRingReise(root, opts = {}) {
   }
 
   // Desktop: Ringe stehen mittig im freien Bereich rechts vom Text (mind. 5rem Abstand) – Kamera fährt zurück, wenn der Platz knapp wird
-  const LAY = { left: 1, y: null };    // y: Ringmitte mobil (Welt), für alle Stationen gleich
+  const LAY = { left: 1, y: null, sc: 1 };    // y: Ringmitte mobil (Welt), für alle Stationen gleich; sc: Ringgröße im Sortiment mobil (< 1 nur auf niedrigen Displays)
   function layout() {
     const W = host.clientWidth, H = host.clientHeight, t = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     let d = 9;
@@ -1137,9 +1137,9 @@ export function startRingReise(root, opts = {}) {
     if (mEl) {
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, nar = narrow();
       cam.updateMatrixWorld(); const v = new THREE.Vector3(nar ? 0 : LAY.left, (nar ? 0.9 : 0) - 1.25, 0).project(cam), bot = (1 - v.y) / 2 * H;
-      mEl.style.left = nar ? '' : (LAY.A - 0.75 * rem) + 'px'; mEl.style.top = nar ? '' : (bot + 1.25 * rem) + 'px';   // mobil: left aus CSS, top aus mobileStack
+      mEl.style.left = nar ? '' : (LAY.A - 0.75 * rem) + 'px'; mEl.style.top = nar ? '' : (bot + 1.25 * rem) + 'px';   // mobil: steht im Fluss der Spalte (CSS)
     }
-    if (narrow()) mobileStack(H, mEl); else { LAY.y = null; LAY.formY = null; hsEl.querySelectorAll('.hs__panel').forEach(p => p.style.removeProperty('--hs-pt')); }
+    if (narrow()) mobileStack(H); else { LAY.y = null; LAY.formY = null; LAY.sc = 1; }
     pendSpace(H);
     zweiLayout();
     dirty = true;
@@ -1156,31 +1156,24 @@ export function startRingReise(root, opts = {}) {
     sec.style.setProperty('--pend-pt', Math.max(0, bot + 3 * rem - txtPad) + 'px');
     sec.classList.add('pend-oben');   // erst jetzt: Section auf Inhaltshöhe (UnikateSection)
   }
-  /* Mobil, von oben nach unten: Ringe (mit Zieh-Hinweis), Material-Switch, Stationstext. Der Switch gehört zu den Ringen,
-     zum Text und unter dem Text bleibt mehr Luft. Ein Layout für alle Stationen: Die höchsten Ringe und der längste Text bestimmen
-     die Abstände – Ringe, Switch, Zieh-Hinweis und Label stehen überall gleich, kleinere Ringe und kürzere Texte haben mehr Luft. */
-  function mobileStack(H, mEl) {
+  /* Mobil: Das Layout macht CSS (SortimentSection) – Ringfläche, Material-Switch und Text stehen als Spalte mittig im sicher sichtbaren Bereich.
+     Hier nur: Kopfzeilenhöhe und Ringhöhe an CSS geben, dann den Ring auf die Mitte der Ringfläche stellen.
+     Ein Maß für alle Stationen (die höchsten Ringe) – Ringe, Switch, Zieh-Hinweis und Label stehen überall gleich. */
+  function mobileStack(H) {
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const secH = track.clientHeight || H;            // Inhalt = 100svh (Section 100lvh minus --bar), Canvas = 100lvh (oben bündig)
+    const st = hsEl.querySelector('.hs__sticky'), slot = hsEl.querySelector('.hs__ring'), flaeche = hsEl.querySelector('.hs__ring-flaeche');
     const headB = root.querySelector('.top')?.getBoundingClientRect().bottom || 0;
     cam.updateMatrixWorld();
     const sy = wy => (1 - new THREE.Vector3(0, wy, 0).project(cam).y) / 2 * H;   // Welt-y → Bildschirm-y
     const unit = sy(0) - sy(1), ringH = 2 * OUT * unit;                          // Höhe der höchsten Ringe (Außenmaß)
-    const swH = 1.125 * rem, swIn = (2.75 - 1.125) / 2 * rem;                    // sichtbarer Metallpunkt (Button hat 2.75rem Tippfläche)
-    const panels = [...hsEl.querySelectorAll('.hs__panel')].map(panel => {
-      const el = panel.querySelector('.txt'), cs = getComputedStyle(el), pt = parseFloat(cs.paddingTop);
-      return { panel, pt, h: el.offsetHeight - pt - parseFloat(cs.paddingBottom) };   // sichtbarer Text ohne Innenabstand der Lesefläche
-    });
-    const free = secH - headB - swH - ringH - Math.max(...panels.map(p => p.h));
-    // freier Platz: 32 % über den Ringen (dort sitzt der Zieh-Hinweis), 16 % Ringe → Switch, 24 % Switch → Text, 28 % unter dem längsten Text
-    const gapSw = Math.max(0.5 * rem, free * 0.16);
-    const gapTxt = Math.max(0.5 * rem, Math.min(1.5 * rem, free * 0.45), free * 0.24);   // möglichst mind. 1.5rem, auch auf niedrigen Displays
-    const ringTop = headB + Math.max(0.5 * rem, (free - gapSw - gapTxt) * 32 / 60);    // Rest außen 32:28
-    const swTop = ringTop + ringH + gapSw, labelTop = swTop + swH + gapTxt;
-    panels.forEach(({ panel, pt }) => panel.style.setProperty('--hs-pt', Math.max(0, labelTop - pt) + 'px'));
-    if (mEl) mEl.style.top = (swTop - swIn).toFixed(1) + 'px';
-    LAY.y = (sy(0) - (ringTop + ringH / 2)) / unit;
-    LAY.formY = (sy(0) - (headB + secH) / 2) / unit;   // Typo-Satz: Ring entsteht mittig im sichtbaren Bereich (unter der Kopfzeile, über der Browserleiste)
+    hsEl.style.setProperty('--hs-kopf', headB.toFixed(1) + 'px');
+    hsEl.style.setProperty('--hs-ring', ringH.toFixed(1) + 'px');
+    // offsetTop bezieht sich auf .hs__sticky – die steht im Pin oben bündig, wie das Canvas
+    const fH = flaeche.offsetHeight; LAY.sc = Math.min(1, fH / ringH);         // Fläche geschrumpft (wenig Platz) → Ring entsprechend kleiner
+    LAY.y = (sy(0) - (flaeche.offsetTop + fH / 2)) / unit;
+    LAY.hintTop = slot.offsetTop;                                                 // Zieh-Hinweis: oben in der Ringfläche (pt dort reserviert)
+    const sichtbar = st.clientHeight - parseFloat(getComputedStyle(st).paddingBottom) + rem;   // Unterkante des sicher sichtbaren Bereichs (100svh)
+    LAY.formY = (sy(0) - (headB + sichtbar) / 2) / unit;   // Typo-Satz: Ring entsteht mittig im sichtbaren Bereich (unter der Kopfzeile, über der Browserleiste)
   }
   let lastW = 0, lastH = 0;
   function resize() {
@@ -1225,7 +1218,7 @@ export function startRingReise(root, opts = {}) {
     const hr = host.getBoundingClientRect(), tg = lastTg;
     const toPx = (x, y) => { _v.set(x, y, 0).project(cam); return [hr.left + (_v.x + 1) / 2 * hr.width, hr.top + (1 - _v.y) / 2 * hr.height]; };
     if (!tg || tg.station < 0 || tg.exit > 0.05 || Math.abs(cur.yaw - YAW) > 0.12) return null;
-    const e = EXT[tg.station], [x0, y0] = toPx(cur.x + e[0], cur.y + 1.3), [x1, y1] = toPx(cur.x + e[1], cur.y - 1.3);
+    const e = EXT[tg.station], k = cur.sc, [x0, y0] = toPx(cur.x + e[0] * k, cur.y + 1.3 * k), [x1, y1] = toPx(cur.x + e[1] * k, cur.y - 1.3 * k);
     return { who: 'r', x0, y0, x1, y1 };
   }
   const inBox = (b, x, y) => b && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1;
@@ -1385,9 +1378,9 @@ export function startRingReise(root, opts = {}) {
     if (dragHint && !hintDone && !reduce) {
       const b = hitBox(), show = !!b && !drag.on && Math.abs(uY) + Math.abs(pY) < 0.12;   // Hinweis bleibt stehen, solange sich etwas drehen lässt (Ringe und Anhänger)
       if (show) {
-        let { x1, y0 } = b;
-        if (LAY.y !== null) { const hr = host.getBoundingClientRect(); _v.set(HINT_X, LAY.y + 1.3, 0).project(cam); x1 = hr.left + (_v.x + 1) / 2 * hr.width; y0 = hr.top + (1 - _v.y) / 2 * hr.height; }   // mobil: in jeder Station an derselben Stelle
-        dragHint.style.left = Math.min(x1 - 4 * 16, innerWidth - dragHint.offsetWidth - 12) + 'px'; dragHint.style.top = (y0 + 8 - dragHint.offsetHeight / 2) + 'px';   // zweizeilig: um eine Zeile höher, sonst liegt „oder klicken“ mobil auf dem Ring
+        let { x1 } = b, top = b.y0 + 8 - dragHint.offsetHeight / 2;   // zweizeilig: um eine Zeile höher, sonst liegt „oder klicken“ auf dem Ring
+        if (LAY.y !== null) { const hr = host.getBoundingClientRect(); _v.set(HINT_X * LAY.sc, LAY.y, 0).project(cam); x1 = hr.left + (_v.x + 1) / 2 * hr.width; top = hr.top + LAY.hintTop; }   // mobil: oben in der Ringfläche, in jeder Station an derselben Stelle
+        dragHint.style.left = Math.min(x1 - 4 * 16, innerWidth - dragHint.offsetWidth - 12) + 'px'; dragHint.style.top = top + 'px';
       }
       if (show !== hintShown) { hintShown = show; dragHint.classList.toggle('on', show); }
     }
