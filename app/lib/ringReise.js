@@ -384,17 +384,29 @@ export function startRingReise(root, opts = {}) {
   }
   const HB = [mkHead(4, 0.5, 0.29, RB + AB + WR - 0.03, bTwist, FB), mkHead(6, 0.38, 0.3, RK + TK * 1.85 - 0.03, bKnife, FK)];
 
-  /* C · Memoire: Zargen mit Farbsteinen in wechselnden Größen, dazwischen polierte Goldlinsen */
+  /* C · Memoire: Zargen mit Farbsteinen in wechselnden Größen, dazwischen polierte Goldteile */
   FC.g.add(new THREE.Mesh(lathe(0.99, 0.12, 0.085), FC.band));
   const GEMS = ['#5fae7a', '#e06aa8', '#d99078', '#7d84d6', '#e2589c', '#3b5fb5', '#c4202f', '#b5bf3c', '#3fa9c9'].map(c => new THREE.Color(c));
-  const SEQ = [[.10, 0], [.075], [.125, 1], [.08], [.105, 2], [.085], [.07], [.14, 3], [.08], [.10, 4], [.115, 5], [.075], [.105, 6], [.08], [.12, 7], [.075], [.10, 8]].map(e => [e[0] * 1.22, e[1]]);
-  const RA = 1.085, bezGeo = new THREE.CylinderGeometry(1, 1, 1, 28), domeGeo = new THREE.SphereGeometry(1, 24, 14), lipGeo = new THREE.TorusGeometry(0.86, 0.14, 8, 28).rotateX(Math.PI / 2);
+  // Abfolge nach dem 3D-Modell „Konfetti-Ring Unikat“ (GLB, Dez. 2026, nicht im Projekt): 1–3 Goldteile zwischen den Steinen, manchmal zwei Steine nebeneinander, Zickzack (etwas flacher als im Modell, weil die Schiene schmaler ist).
+  // [Radius, Farbstein (Index in GEMS) oder -1 = Goldteil, Versatz quer zur Schiene] – Steine und Schiene wie bisher, Goldgrößen im Verhältnis wie im Modell
+  const SEQ = [[.10, 0, 0], [.067, -1, -.038], [.084, -1, .038], [.104, -1, -.03], [.125, 1, .038], [.067, -1, .045], [.084, -1, -.015], [.105, 2, .022], [.14, 3, -.008], [.082, -1, .03], [.10, 4, -.015],
+    [.084, -1, -.038], [.063, -1, .06], [.115, 5, 0], [.081, -1, .045], [.105, 6, -.038], [.115, -1, .011], [.064, -1, -.03], [.066, -1, .045], [.12, 7, 0], [.10, 8, -.022]].map(e => [e[0] * 1.22, e[1], e[2]]);
+  // Goldteil wie im Modell: Kegelstumpf (unten schmaler), Kante verrundet, Kuppe leicht gewölbt; steht auf der Schiene (Fuß bei Ringradius 1,0),
+  // kleine Teile etwas niedriger als die Zargen, große so hoch wie sie
+  function goldTeilGeo(r) {
+    const h = (r >= 0.12 ? 0.065 : 0.04) + (RA - 1), e = Math.min(0.018, r * 0.25), rb = r - 0.02;
+    const p = [new THREE.Vector2(0, 0), new THREE.Vector2(rb, 0), new THREE.Vector2(r, h - e)];
+    for (let k = 1; k <= 6; k++) { const a = k / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - e + Math.cos(a) * e, h - e + Math.sin(a) * e)); }
+    for (let k = 1; k <= 6; k++) { const t = k / 6; p.push(new THREE.Vector2((r - e) * (1 - t), h + 0.012 * Math.sin(t * Math.PI / 2))); }
+    const g = new THREE.LatheGeometry(p, 32); g.translate(0, 1 - RA, 0); g.computeVertexNormals(); return g;
+  }
+  const RA = 1.085, DICHT = 0.86, bezGeo = new THREE.CylinderGeometry(1, 1, 1, 28), lipGeo = new THREE.TorusGeometry(0.86, 0.14, 8, 28).rotateX(Math.PI / 2);
   const stC = [];
-  { let acc = -SEQ.reduce((a, e) => a + e[0], 0) * 0.94;
-    SEQ.forEach(([r, gi], i) => {
-      acc += r * 0.94; const b = at(-0.62 + acc / RA); acc += r * 0.94;
-      const g = new THREE.Group(); g.quaternion.copy(b.q); g.position.copy(b.d).multiplyScalar(RA); g.position.y = (i % 2 ? 1 : -1) * 0.04;
-      if (gi === undefined) { const dm = new THREE.Mesh(domeGeo, FC.gold); dm.scale.set(r, 0.078, r); dm.position.y = -0.008; g.add(dm); }
+  { let acc = -SEQ.reduce((a, e) => a + e[0], 0) * DICHT;
+    SEQ.forEach(([r, gi, quer]) => {
+      acc += r * DICHT; const b = at(-0.62 + acc / RA); acc += r * DICHT;
+      const g = new THREE.Group(); g.quaternion.copy(b.q); g.position.copy(b.d).multiplyScalar(RA); g.position.y = quer;
+      if (gi < 0) g.add(new THREE.Mesh(goldTeilGeo(r), FC.gold));
       else {
         const bz = new THREE.Mesh(bezGeo, FC.gold); bz.scale.set(r, 0.13, r);
         const lip = new THREE.Mesh(lipGeo, FC.gold); lip.scale.setScalar(r); lip.position.y = 0.065;
@@ -667,7 +679,10 @@ export function startRingReise(root, opts = {}) {
      gleiche Mitte, Außenrand = Außenrand des Rings. Sie liegt in spinG und rollt deshalb wie eine Münze denselben Weg; Sichel rechts, wenn
      der Ring die Fassung oben hätte (Z_TOP). Wechsel Ring ↔ Anhänger: das alte Stück schrumpft weg, das neue springt auf (ANH.k 0 → 1).
      ZF behält die letzte Ringform. Die Kette und das Pendel in „Unikate“ bleiben davon unberührt. */
-  const ANH = { k: opts.lieblingsring === 'anhaenger' ? 1 : 0, ziel: opts.lieblingsring === 'anhaenger' }; let anhTw = null;
+  const ANH = { k: opts.lieblingsring === 'anhaenger' ? 1 : 0, ziel: opts.lieblingsring === 'anhaenger', wahl: opts.lieblingsring === 'anhaenger' }; let anhTw = null;
+  // wahl: Anhänger ist das Lieblingsstück · ziel: Anhänger steht gerade auf der Bühne. In der Ringgrößen-Ansicht steht immer ein Ring (letzte Ringform, ZF) –
+  // an einem Anhänger lässt sich kein Innenmaß zeigen; verlässt man die Ansicht, springt der Anhänger wieder auf.
+  let gvId = null;   // aktuelle Garantie-Ansicht (null = Übersicht)
   const pendZ = new THREE.Group(); pivot.children.forEach(c => pendZ.add(c.clone()));
   pendZ.scale.setScalar(OUT / pivot.userData.rd); pendZ.rotation.z = -Z_TOP; pendZ.visible = false; spinG.add(pendZ);
   const backOut = t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
@@ -889,8 +904,11 @@ export function startRingReise(root, opts = {}) {
     { const now = performance.now();
       if (!ZS.mass || reduce) ATM.t0 = null; else if (ATM.t0 === null) ATM.t0 = now;
       const t = ATM.t0 === null ? 0 : (now - ATM.t0) / 1000;
-      ATM.k = 1 + ATM_A * Math.sin(t * TAU / ATM_P) * sstep(0, 1.2, t);
-      const v = ATM.k.toFixed(4); if (Z.ziel._atm !== v) { Z.ziel._atm = v; Z.ziel.style.setProperty('--ring-atm', v); } }
+      const w = Math.sin(t * TAU / ATM_P) * sstep(0, 1.2, t);
+      ATM.k = 1 + ATM_A * w;
+      const v = ATM.k.toFixed(4); if (Z.ziel._atm !== v) { Z.ziel._atm = v; Z.ziel.style.setProperty('--ring-atm', v); }
+      // Durchmesser-Linie bewegt sich zusätzlich im Ring: voll lang, wenn der Ring am größten ist, bis zu 7 % kürzer, wenn er am kleinsten ist (nie über den Innenrand)
+      const l = (1 - 0.035 * (1 - w)).toFixed(4); if (Z.ziel._lin !== l) { Z.ziel._lin = l; Z.ziel.style.setProperty('--ring-linie', l); } }
     ZS.px.r *= ATM.k;
     return Object.assign(o, { zwei: true, park, x: _zw.x, y: _zw.y, sc: gr * ATM.k / (OUT * u), yaw: lerp(a.yaw, b.yaw, e) + GV.yaw * an, tilt: GV.tilt * an, spin: lerp(a.spin, b.spin, e) + GV.spin * an, rest: 0,
       form: 1, pair: 0, s2: 0, p01: 0, p12: 0, sB: 0, sC: 0, zw: 1, zv: ZF.von, zn: ZF.nach, zt: ZF.t, track: 2, station: -1, exit: 0 });
@@ -903,7 +921,8 @@ export function startRingReise(root, opts = {}) {
     anhTw = gsap.to(ANH, { k: ziel ? 1 : 0, duration: 0.9, ease: 'none', onUpdate: () => { dirty = true; }, onComplete: () => { anhTw = null; } });
   }
   function lieblingsring(id) {
-    if (id === 'anhaenger') { anhaenger(true); return; }
+    if (id === 'anhaenger') { ANH.wahl = true; anhaenger(gvId !== 'groesse'); return; }
+    ANH.wahl = false;
     const to = ZI.indexOf(id); if (to < 0) return;
     if (ANH.ziel || anhTw) {                                // vom Anhänger zurück: gleich in der neuen Ringform, die dann aufspringt
       if (modTw) modTw.kill(); ZF.von = ZF.nach = to; ZF.t = 1; anhaenger(false); return;
@@ -930,7 +949,7 @@ export function startRingReise(root, opts = {}) {
     if (reduce || (to < 0 && !anh) || !d.icon || !Z.stmt || !zLay) return;
     if (modTw) modTw.kill();
     if (!anh) { ZF.von = ZF.nach = to; ZF.t = 1; }        // gleich in der neuen Form – das Icon wird zu genau diesem Stück
-    anhaenger(anh, true);
+    ANH.wahl = anh; anhaenger(anh, true);
     iconOp('');
     Object.assign(AUF, { an: true, lauf: true, t0: performance.now(), el: d.icon, id: d.id, roll: null });
     dirty = true;
@@ -968,6 +987,8 @@ export function startRingReise(root, opts = {}) {
   /* Garantie-Ansicht wählen (null = Übersicht): Der Ring fährt weich in die neue Pose; in der Oberflächen-Ansicht dreht er sich dabei
      langsamer weiter, damit das Licht über die Schiene läuft. „Bewegung reduzieren“: sofort in der Pose. */
   function garantie(id) {
+    gvId = id || null;
+    if (ANH.wahl) anhaenger(id !== 'groesse');   // Ringgröße: Ring statt Anhänger (vor kopf() unten – die Pose hängt an der Form)
     const to = { ...(GV_POSE[id] || GV_POSE.null) };
     if (id === 'groesse') to.dy = -kopf() / 2 / OUT;   // Ringmitte (nicht Ring samt Fassung) in den Brennpunkt
     if (id === 'groesse' && host.clientWidth < 64 * remPx()) to.auf = 1;   // mobil: Ring über die Karte (Brennpunkt zwischen Bühnen-Oberkante und Karte), sonst deckt er den Text zu

@@ -227,17 +227,29 @@ export function erstelleRingDreh(host, opts = {}) {
     mkHead(4, 0.5, 0.29, RB + AB + WR - 0.03, g);
   }
 
-  /* Memoire: Zargen mit Farbsteinen in wechselnden Größen, dazwischen polierte Goldlinsen */
+  /* Memoire: Zargen mit Farbsteinen in wechselnden Größen, dazwischen polierte Goldteile */
   {
     const g = neu('memoire'); g.add(new THREE.Mesh(lathe(0.99, 0.12, 0.085), gold));
     const GEMS = ['#5fae7a', '#e06aa8', '#d99078', '#7d84d6', '#e2589c', '#3b5fb5', '#c4202f', '#b5bf3c', '#3fa9c9'].map(c => new THREE.Color(c));
-    const SEQ = [[.10, 0], [.075], [.125, 1], [.08], [.105, 2], [.085], [.07], [.14, 3], [.08], [.10, 4], [.115, 5], [.075], [.105, 6], [.08], [.12, 7], [.075], [.10, 8]].map(e => [e[0] * 1.22, e[1]]);
-    const RA = 1.085, bezGeo = new THREE.CylinderGeometry(1, 1, 1, 28), domeGeo = new THREE.SphereGeometry(1, 24, 14), lipGeo = new THREE.TorusGeometry(0.86, 0.14, 8, 28).rotateX(Math.PI / 2);
-    let acc = -SEQ.reduce((a, e) => a + e[0], 0) * 0.94;
-    SEQ.forEach(([r, gi], i) => {
-      acc += r * 0.94; const b = at(-0.62 + acc / RA); acc += r * 0.94;
-      const z = new THREE.Group(); z.quaternion.copy(b.q); z.position.copy(b.d).multiplyScalar(RA); z.position.y = (i % 2 ? 1 : -1) * 0.04;
-      if (gi === undefined) { const dm = new THREE.Mesh(domeGeo, gold); dm.scale.set(r, 0.078, r); dm.position.y = -0.008; z.add(dm); }
+    // Abfolge nach dem 3D-Modell „Konfetti-Ring Unikat“ (GLB, Dez. 2026, nicht im Projekt): 1–3 Goldteile zwischen den Steinen, manchmal zwei Steine nebeneinander, Zickzack (etwas flacher als im Modell, weil die Schiene schmaler ist).
+    // [Radius, Farbstein (Index in GEMS) oder -1 = Goldteil, Versatz quer zur Schiene] – Steine und Schiene wie bisher, Goldgrößen im Verhältnis wie im Modell
+    const SEQ = [[.10, 0, 0], [.067, -1, -.038], [.084, -1, .038], [.104, -1, -.03], [.125, 1, .038], [.067, -1, .045], [.084, -1, -.015], [.105, 2, .022], [.14, 3, -.008], [.082, -1, .03], [.10, 4, -.015],
+      [.084, -1, -.038], [.063, -1, .06], [.115, 5, 0], [.081, -1, .045], [.105, 6, -.038], [.115, -1, .011], [.064, -1, -.03], [.066, -1, .045], [.12, 7, 0], [.10, 8, -.022]].map(e => [e[0] * 1.22, e[1], e[2]]);
+    // Goldteil wie im Modell: Kegelstumpf (unten schmaler), Kante verrundet, Kuppe leicht gewölbt; steht auf der Schiene (Fuß bei Ringradius 1,0),
+    // kleine Teile etwas niedriger als die Zargen, große so hoch wie sie
+    function goldTeilGeo(r) {
+      const h = (r >= 0.12 ? 0.065 : 0.04) + (RA - 1), e = Math.min(0.018, r * 0.25), rb = r - 0.02;
+      const p = [new THREE.Vector2(0, 0), new THREE.Vector2(rb, 0), new THREE.Vector2(r, h - e)];
+      for (let k = 1; k <= 6; k++) { const a = k / 6 * Math.PI / 2; p.push(new THREE.Vector2(r - e + Math.cos(a) * e, h - e + Math.sin(a) * e)); }
+      for (let k = 1; k <= 6; k++) { const t = k / 6; p.push(new THREE.Vector2((r - e) * (1 - t), h + 0.012 * Math.sin(t * Math.PI / 2))); }
+      const g = new THREE.LatheGeometry(p, 32); g.translate(0, 1 - RA, 0); g.computeVertexNormals(); return g;
+    }
+    const RA = 1.085, DICHT = 0.86, bezGeo = new THREE.CylinderGeometry(1, 1, 1, 28), lipGeo = new THREE.TorusGeometry(0.86, 0.14, 8, 28).rotateX(Math.PI / 2);
+    let acc = -SEQ.reduce((a, e) => a + e[0], 0) * DICHT;
+    SEQ.forEach(([r, gi, quer]) => {
+      acc += r * DICHT; const b = at(-0.62 + acc / RA); acc += r * DICHT;
+      const z = new THREE.Group(); z.quaternion.copy(b.q); z.position.copy(b.d).multiplyScalar(RA); z.position.y = quer;
+      if (gi < 0) z.add(new THREE.Mesh(goldTeilGeo(r), gold));
       else {
         const bz = new THREE.Mesh(bezGeo, gold); bz.scale.set(r, 0.13, r);
         const lip = new THREE.Mesh(lipGeo, gold); lip.scale.setScalar(r); lip.position.y = 0.065;

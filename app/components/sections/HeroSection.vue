@@ -28,7 +28,7 @@ if (import.meta.server && import.meta.prerender && quellen.value) {
   if (event && pfade.length) event.node.res.appendHeader('x-nitro-prerender', pfade.map(encodeURIComponent).join(', '))
 }
 
-// Hintergrundvideo: läuft einmal (kein Loop), danach bleibt das letzte Bild stehen.
+// Hintergrundvideo: läuft in Dauerschleife (loop).
 // Das Foto bleibt darunter als LCP/Standbild; das Video blendet ein, sobald es zum ersten Mal läuft.
 // Unter md (720 px) das Hochkant-Video – Quelle wird erst hier gesetzt, damit nur eine Datei lädt.
 // „Bewegung reduzieren“ (Styleguide Bewegung.md): kein Autostart, nur über den Play-Button.
@@ -58,7 +58,6 @@ function umschalten() {
   const v = video.value
   if (!v) return
   if (spielt.value) return v.pause()
-  if (v.ended) v.currentTime = 0
   v.play().catch(() => {})
 }
 </script>
@@ -101,6 +100,7 @@ function umschalten() {
           :class="{ 'opacity-100': sichtbar }"
           :style="{ objectPosition: hero.position || '50% 50%' }"
           muted
+          loop
           playsinline
           preload="none"
           disablepictureinpicture
@@ -108,7 +108,6 @@ function umschalten() {
           tabindex="-1"
           @playing="sichtbar = true; spielt = true"
           @pause="spielt = false"
-          @ended="spielt = false"
         />
         <figcaption v-if="hero.credit" class="absolute right-3 bottom-[calc(.5rem+var(--bar))] z-1 text-right text-[.7rem] leading-none text-white/75 [text-shadow:0_0_.3rem_rgba(0,0,0,.5)]">{{ hero.credit }}</figcaption>
       </template>

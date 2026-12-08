@@ -13,7 +13,8 @@ const mobilLinks = [...links, { href: '/familie-vollgold', label: 'Familie Vollg
 <template>
   <header class="top fixed inset-x-0 top-0 z-4 grid grid-cols-[1fr_auto] items-center gap-x-5 border-b border-hairline bg-paper-100 px-5 pt-[max(.5rem,env(safe-area-inset-top))] pb-2 text-ink md:grid-cols-[1fr_auto_1fr] md:px-rahmen md:pt-[max(.75rem,env(safe-area-inset-top))] md:pb-3 xl:gap-x-8">
     <a class="absolute top-0 left-4 z-10 -translate-y-[120%] rounded bg-ink px-4 py-3 text-paper-100 underline focus:translate-y-4" href="#inhalt">Zum Inhalt springen</a>
-    <NuxtLink to="/" class="block justify-self-start leading-[0] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink" aria-label="Vollgold Schmiede – Startseite">
+    <!-- external: echter Seitenaufruf statt Router – die Startseite lädt immer neu und beginnt oben im Hero (auch von der Startseite selbst aus) -->
+    <NuxtLink to="/" external class="block justify-self-start leading-[0] no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink" aria-label="Vollgold Schmiede – Startseite">
       <!-- Logo 191×106 px → bei 3,25rem gut 2× scharf; multiply: weißer Bildgrund verschwindet im Papierton -->
       <img class="block h-11 w-auto mix-blend-multiply md:h-13" src="/img/vollgold-logo.png.avif" alt="" width="191" height="106" fetchpriority="high" decoding="async">
     </NuxtLink>

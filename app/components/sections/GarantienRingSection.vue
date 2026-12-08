@@ -70,7 +70,7 @@ onBeforeUnmount(() => { ro?.disconnect(); io?.disconnect(); removeEventListener(
         >
 
         <!-- Ringgröße: Innenmaß zeichnet sich in den Ring (Werkstattnotiz). Der Ring wird dabei langsam größer und kleiner (--ring-atm),
-             Kreis und Linie gehen mit – darum bewusst keine Zahl, nur „Ø“. Sichtbar nur, solange der Ring angekommen ist und in der
+             Kreis und Linie gehen mit, die Linie zusätzlich etwas kürzer und länger – darum bewusst keine Zahl, nur „Ø“. Sichtbar nur, solange der Ring angekommen ist und in der
              Ringgrößen-Pose steht (.mass-an setzt ringReise.js) – fährt er weg oder wird die Ansicht gewechselt, blendet es sofort aus. -->
         <div
           v-if="ansicht === 'groesse'"
@@ -80,8 +80,10 @@ onBeforeUnmount(() => { ro?.disconnect(); io?.disconnect(); removeEventListener(
         >
           <svg class="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
             <circle class="mass__kreis" cx="50" cy="50" r="49" vector-effect="non-scaling-stroke" />
-            <path class="mass__linie" d="M3 50H97" vector-effect="non-scaling-stroke" />
-            <path class="mass__linie" d="M3 46V54M97 46V54" vector-effect="non-scaling-stroke" />
+            <g class="mass__lineal">
+              <path class="mass__linie" d="M3 50H97" vector-effect="non-scaling-stroke" />
+              <path class="mass__linie" d="M3 46V54M97 46V54" vector-effect="non-scaling-stroke" />
+            </g>
           </svg>
           <span class="mass__text mb-[3.25em] font-mono text-spec tracking-[.08em] text-muted">Ø</span>
         </div>
@@ -138,6 +140,8 @@ onBeforeUnmount(() => { ro?.disconnect(); io?.disconnect(); removeEventListener(
 .mass__kreis, .mass__linie { fill: none; stroke: var(--vg-gold-400); stroke-width: 1.5; stroke-linecap: round }
 .mass__kreis { stroke-dasharray: 1.2 1.6; opacity: .7 }
 .mass__linie { transform-box: fill-box; transform-origin: center }
+/* Lineal (Linie + Endstriche) wird beim „Atmen“ zusätzlich etwas kürzer und länger (--ring-linie aus ringReise.js) */
+.mass__lineal { transform-box: fill-box; transform-origin: center; scale: var(--ring-linie, 1) 1 }
 :global(.mass-an .mass__kreis) { animation: einblenden .6s ease-out both }
 :global(.mass-an .mass__linie) { animation: zeichnen .8s .2s cubic-bezier(.65,0,.35,1) both }   /* wächst von der Mitte zu beiden Seiten */
 :global(.mass-an .mass__text) { animation: auftauchen .6s .6s ease-out both }
