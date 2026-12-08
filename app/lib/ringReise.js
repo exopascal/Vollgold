@@ -1238,6 +1238,14 @@ export function startRingReise(root, opts = {}) {
   function hitBox() {                                       // Bildschirmrechteck des drehbaren Objekts – oder null
     const hr = host.getBoundingClientRect(), tg = lastTg;
     const toPx = (x, y) => { _v.set(x, y, 0).project(cam); return [hr.left + (_v.x + 1) / 2 * hr.width, hr.top + (1 - _v.y) / 2 * hr.height]; };
+    // Garantien (zweiter Auftritt): Ring (bzw. Anhänger) ist angekommen → Quadrat um die Ringmitte, auf die Bühne begrenzt
+    // (in der Oberflächen-Nahansicht ist der Ring größer als der Bildschirm). Die Karte mit dem Versprechen bleibt Text, kein Griff. Hinweis „zum Drehen ziehen“ steht rechts oben am Ring.
+    if (tg && tg.zwei) {
+      const p = ZS.px; if (!ZS.da || !p || !Z.ziel) return null;
+      const st = Z.ziel.getBoundingClientRect(), r = p.r * 1.15;
+      const b = { who: 'r', zwei: true, x0: Math.max(st.left, p.x - r), y0: Math.max(st.top, p.y - r), x1: Math.min(st.right, p.x + r), y1: Math.min(st.bottom, p.y + r) };
+      return b.x1 > b.x0 && b.y1 > b.y0 ? b : null;
+    }
     if (!tg || tg.station < 0 || tg.exit > 0.05 || Math.abs(cur.yaw - YAW) > 0.12) return null;
     const e = EXT[tg.station], k = cur.sc, [x0, y0] = toPx(cur.x + e[0] * k, cur.y + 1.3 * k), [x1, y1] = toPx(cur.x + e[1] * k, cur.y - 1.3 * k);
     return { who: 'r', x0, y0, x1, y1 };
@@ -1250,7 +1258,7 @@ export function startRingReise(root, opts = {}) {
   ['touchend', 'touchcancel', 'pointerleave', 'blur'].forEach(e => on(window, e, () => { PTR.on = false; }, { passive: true }));
   on(document, 'mouseleave', () => { PTR.on = false; });
   on(window, 'pointerdown', ev => {
-    if (reduce || ev.button > 0 || ev.target.closest('a,button,input,label')) return;
+    if (reduce || ev.button > 0 || ev.target.closest('a,button,input,label,[data-rr="karte"]')) return;
     const b = hitBox(); if (!inBox(b, ev.clientX, ev.clientY)) return;
     Object.assign(drag, { on: true, who: b.who, x: ev.clientX, y: ev.clientY, t: performance.now(), touch: ev.pointerType === 'touch',
       sx: ev.clientX, sy: ev.clientY, t0: performance.now(), cx: (b.x0 + b.x1) / 2 });
@@ -1260,7 +1268,7 @@ export function startRingReise(root, opts = {}) {
   });
   on(window, 'pointermove', ev => {
     if (!drag.on) {                                          // Hand-Cursor über dem Ring
-      if (ev.pointerType === 'mouse') document.documentElement.classList.toggle('rr-grab', inBox(hitBox(), ev.clientX, ev.clientY) && !ev.target.closest('a,button'));
+      if (ev.pointerType === 'mouse') document.documentElement.classList.toggle('rr-grab', inBox(hitBox(), ev.clientX, ev.clientY) && !ev.target.closest('a,button,[data-rr="karte"]'));
       return;
     }
     const dx = ev.clientX - drag.x, dy = drag.touch ? 0 : ev.clientY - drag.y, now = performance.now(), dt = Math.max(8, now - drag.t);
@@ -1362,7 +1370,7 @@ export function startRingReise(root, opts = {}) {
       COLL.els.forEach((el, i) => { const d = !!c && c[i]; if (el._d !== d) { el._d = d; el.toggleAttribute('data-rr-da', d); } }); }
     if (Z.stmt) { const z = tg.zwei && AUF.an ? '0' : ''; if (Z.stmt._z !== z) { Z.stmt._z = z; Z.stmt.style.zIndex = z; } }   // nach einem Auftritt: Statement + Wahl unter den Canvas, der Ring liegt sichtbar darauf
     { const z = ZS.vorText ? '0' : ''; FREI.h.forEach(el => { if (el._z !== z) { el._z = z; el.style.zIndex = z; } }); }   // Textspalte unter den Canvas (z-1) legen
-    if (Z.ziel) { const m = !!(tg.zwei && ZS.mass); if (Z.ziel._m !== m) { Z.ziel._m = m; Z.ziel.classList.toggle('mass-an', m); }
+    if (Z.ziel) { const m = !!(tg.zwei && ZS.mass && !drag.on && !dreh.u && Math.abs(uY) + Math.abs(uT) < 0.02);   // Maß nur am ruhenden Ring (nicht beim Drehen) if (Z.ziel._m !== m) { Z.ziel._m = m; Z.ziel.classList.toggle('mass-an', m); }
       const d = !!(tg.zwei && ZS.da), sec = Z.ziel.closest('section'); if (sec && sec._da !== d) { sec._da = d; sec.classList.toggle('ring-da', d); } }
     if (Z.bild) { const v = ZS.bild === null ? '' : ZS.bild.toFixed(3); if (Z.bild._o !== v) { Z.bild._o = v; Z.bild.style.opacity = v; } }
     pose.rotation.set(cur.tilt, cur.yaw, 0, 'YXZ');
@@ -1400,7 +1408,8 @@ export function startRingReise(root, opts = {}) {
       const b = hitBox(), show = !!b && !drag.on && Math.abs(uY) + Math.abs(pY) < 0.12;   // Hinweis bleibt stehen, solange sich etwas drehen lässt (Ringe und Anhänger)
       if (show) {
         let { x1 } = b, top = b.y0 + 8 - dragHint.offsetHeight / 2;   // zweizeilig: um eine Zeile höher, sonst liegt „oder klicken“ auf dem Ring
-        if (LAY.y !== null) { const hr = host.getBoundingClientRect(); _v.set(HINT_X * LAY.sc, LAY.y, 0).project(cam); x1 = hr.left + (_v.x + 1) / 2 * hr.width; top = hr.top + LAY.hintTop; }   // mobil: oben in der Ringfläche, in jeder Station an derselben Stelle
+        if (b.zwei) { const p = ZS.px; x1 = p.x + p.r * 0.95; top = Math.max(b.y0, p.y - p.r * 0.85) - dragHint.offsetHeight / 2; }   // Garantien: rechts oben am Ring, wie in der Ring-Reise
+        else if (LAY.y !== null) { const hr = host.getBoundingClientRect(); _v.set(HINT_X * LAY.sc, LAY.y, 0).project(cam); x1 = hr.left + (_v.x + 1) / 2 * hr.width; top = hr.top + LAY.hintTop; }   // mobil: oben in der Ringfläche, in jeder Station an derselben Stelle
         dragHint.style.left = Math.min(x1 - 4 * 16, innerWidth - dragHint.offsetWidth - 12) + 'px'; dragHint.style.top = top + 'px';
       }
       if (show !== hintShown) { hintShown = show; dragHint.classList.toggle('on', show); }

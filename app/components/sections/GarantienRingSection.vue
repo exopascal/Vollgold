@@ -7,6 +7,8 @@
      - Garantie wählen: Der Ring fährt in die passende Nahansicht (Ringgröße: frontal mit Maß · Fassung: schräg von oben auf die Fassung ·
        Oberfläche: nah an die Schiene, Licht läuft über das Gold), darüber erscheint die Karte mit dem Versprechen. ✕ oder Esc → zurück zur Übersicht.
        Ansicht → useGarantieAnsicht → RingReise.client.vue → ringReise.garantie(). Position/Maß des Rings kommen als CSS-Variablen von dort (--ring-x/-y/-innen).
+     - Drehen: Wie oben in der Ring-Reise lässt sich der angekommene Ring ziehen (federt in die Pose zurück) oder per Klick einmal herumdrehen
+       (ringReise.js, hitBox → Bühne um die Ringmitte, Karte ausgenommen). Das Maß der Ringgröße blendet beim Drehen aus.
      - Alle drei Garantien stehen immer nebeneinander (auch mobil), als Umschalter (aria-expanded). Wortlaut der Versprechen nicht kürzen (Styleguide).
      - Ohne WebGL: statt des Rings das Foto der Garantie (html.no-webgl). „Bewegung reduzieren“: Ansicht wechselt ohne Fahrt (ringReise.js). -->
 <script setup lang="ts">
