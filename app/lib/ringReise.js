@@ -837,10 +837,11 @@ export function startRingReise(root, opts = {}) {
           // nah > 0: Detailaufnahme – füllt die Höhe zwischen Headline und Karte (ragt nicht in die Headline), die Breite zählt nicht:
           // der Ring läuft links und rechts über den Rand (nah ≥ 1 voll, darunter weich übergeblendet). Höchstens so groß, dass seine
           // vordere Schiene deutlich vor der Kamera bleibt (schmale Formate: hohe Bühne, flacher Ring) – sonst kippt die Perspektive
-          const z = lerp(Math.min(1, passt), frei / (hu.un - hu.o), clamp(GV.nah));
+          // Die Hülle rechnet beide Kanten der Schiene voll mit – flach liegend ist der sichtbare Ring nur gut zwei Drittel so hoch (gemessen: 0,55–0,65) → × 1,45
+          const z = lerp(Math.min(1, passt), frei / (hu.un - hu.o) * 1.45, clamp(GV.nah));
           if (z !== 1) {
             gr *= lerp(1, z, GV.fit * an);
-            const grMax = 0.5 * cam.position.z * u;
+            const grMax = 0.8 * cam.position.z * u;
             if (GV.nah > 0 && gr > grMax) gr = lerp(gr, grMax, clamp(GV.nah));
             hu = ringHuelle(gx, gy, gr / (OUT * u), tiltR, yawR);
           }
